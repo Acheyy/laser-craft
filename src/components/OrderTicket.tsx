@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import type * as React from 'react'
 import {
   ContactActions,
   ContactFacts,
@@ -9,10 +10,20 @@ import {
 import { Icon } from '~/components/Icon'
 import { Container, textLinkDark } from '~/components/ui'
 
-// The home page's closing block. Same content, id and analytics placement as
-// the shared OrderBlock, but the action leads: heading and buttons first, and
-// the checklist as a paper job ticket beside them.
-export function HomeOrder() {
+// Closing block of the redesigned pages (home, /magazin). Same content, id
+// and analytics placement as OrderBlock, but the action leads: heading and
+// buttons first, and the checklist as a paper job ticket beside them.
+export function OrderTicket({
+  title = 'Cereți o ofertă gratuită',
+  intro = 'Vă răspundem cu prețul și termenul de execuție.',
+  whatsappMessage,
+  emailSubject,
+}: {
+  title?: React.ReactNode
+  intro?: React.ReactNode
+  whatsappMessage?: string
+  emailSubject?: string
+}) {
   return (
     <section
       id="comanda"
@@ -24,14 +35,14 @@ export function HomeOrder() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-20">
           <div className="min-w-0">
             <h2 className="text-4xl leading-[1.08] font-bold text-white text-balance sm:text-5xl lg:text-6xl lg:leading-[1.05]">
-              Cereți o ofertă gratuită
+              {title}
             </h2>
             <p className="mt-4 text-lg leading-relaxed text-zinc-300">
-              Vă răspundem cu prețul și termenul de execuție.
+              {intro}
             </p>
-            <ContactActions size="lg" stacked className="mt-7 max-w-md" />
+            <ContactActions message={whatsappMessage} size="lg" stacked className="mt-7 max-w-md" />
             <div className="mt-3 max-w-md">
-              <CopyEmail />
+              <CopyEmail subject={emailSubject} />
             </div>
             <ContactFacts className="mt-7 max-w-lg" />
             <p className="mt-3">

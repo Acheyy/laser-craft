@@ -1,9 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Faq } from '~/components/Faq'
 import { Hero } from '~/components/Hero'
-import { HomeOrder } from '~/components/HomeOrder'
 import { Icon } from '~/components/Icon'
 import { MaterialSlabs } from '~/components/MaterialSlabs'
+import { OrderTicket } from '~/components/OrderTicket'
 import { ProductSheet } from '~/components/ProductSheet'
 import { RecentWork } from '~/components/RecentWork'
 import { ResponsiveImage, type ImageName } from '~/components/ResponsiveImage'
@@ -226,7 +226,7 @@ function HomePage() {
 
       <Faq items={questions} />
 
-      <HomeOrder />
+      <OrderTicket />
     </>
   )
 }

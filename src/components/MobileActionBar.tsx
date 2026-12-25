@@ -1,6 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { productCountLabel } from '~/components/CartLink'
 import { Icon, WhatsAppIcon } from '~/components/Icon'
 import { buttonClass } from '~/components/ui'
 import { PHONE_HREF, formatLei, whatsappHref } from '~/data/business'
@@ -52,14 +51,13 @@ export function MobileActionBar() {
               three-digit total still fits beside WhatsApp on a 360px phone. */}
           <Link
             to="/cos"
-            aria-label={`Coșul de cumpărături: ${productCountLabel(count)}, ${formatLei(cartTotal(cart))}`}
             className={buttonClass('primary', 'md', 'px-3!')}
           >
             <Icon name="bag" className="w-5 h-5 shrink-0" />
             <span className="min-w-0 text-left leading-tight">
               <span className="block">Coșul</span>
-              {/* Below 360px only the total fits (the count stays in the
-                  aria-label); the ellipsis guards four-digit totals. */}
+              {/* Below 360px only the total fits; the ellipsis guards
+                  four-digit totals. */}
               <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium tabular-nums">
                 <span className="max-[359px]:hidden">{`${count}\u00a0buc. · `}</span>
                 {formatLei(cartTotal(cart))}

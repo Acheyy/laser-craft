@@ -184,6 +184,21 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('click', trackContactClick)
   }, [])
 
+  // Turns smooth scrolling on with the first tap or key press (see app.css).
+  React.useEffect(() => {
+    const on = () => {
+      document.documentElement.dataset.smooth = ''
+      off()
+    }
+    const off = () => {
+      window.removeEventListener('pointerdown', on, true)
+      window.removeEventListener('keydown', on, true)
+    }
+    window.addEventListener('pointerdown', on, true)
+    window.addEventListener('keydown', on, true)
+    return off
+  }, [])
+
   // The route JSON-LD the server put in <head> is not React's: on the client
   // the router's <Script> renders nothing and, finding the server copy, adds
   // none, so nothing would remove it when the page changes (the next page

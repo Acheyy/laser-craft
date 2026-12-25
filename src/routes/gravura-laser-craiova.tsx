@@ -91,7 +91,7 @@ const examples: ModelItem[] = [
     meta: 'Plexiglas magenta + galben',
     image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
     shopSlug: 'decor-mama-si-copil',
-    alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și a unui copil',
+    alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și ale unui copil',
   },
   {
     title: 'Breloc gravat cu mesaj',

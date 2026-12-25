@@ -83,7 +83,13 @@ function read(): CartItem[] {
   }
 }
 
+// Whether the cart changed since the page loaded, as opposed to being read
+// from storage: the header badge only pops for a change.
+let changed = false
+export const cartChanged = () => changed
+
 function commit(next: CartItem[]) {
+  changed = true
   items = next.length ? next : EMPTY
   try {
     if (items.length) {
@@ -144,7 +150,9 @@ export function addToCart(product: ShopProduct, text: string, quantity = 1): Car
     product,
   }
   commit(existing ? current.map((item) => (item.key === key ? line : item)) : [...current, line])
-  trackCartEvent('add_to_cart', [{ product, quantity }])
+  // At MAX_QUANTITY only the pieces that still fit count as added.
+  const added = line.quantity - (existing?.quantity ?? 0)
+  if (added > 0) trackCartEvent('add_to_cart', [{ product, quantity: added }])
   return line
 }
 

@@ -14,12 +14,13 @@ export type ShopCategoryId = 'craciun' | 'brelocuri' | 'decor'
 
 export type ShopCategory = {
   id: ShopCategoryId
-  // Category nav and section heading on /magazin, and the /cadouri
-  // price-table rows
+  // Section heading on /magazin, and the /cadouri price-table rows
   label: string
-  intro: string
+  // Name in the category bar
+  short: string
   // Landing page with the wider range and the made-to-order options
   landing: ProductPath
+  landingLabel: string
   seasonal?: boolean
 }
 
@@ -27,22 +28,24 @@ const categoryData: ShopCategory[] = [
   {
     id: 'craciun',
     label: 'Globuri și ornamente de Crăciun',
-    intro: 'Din plexiglas colorat sau din lemn, cu orificiu pentru agățare în brad.',
+    short: 'Crăciun',
     landing: '/globuri-craciun-personalizate',
+    landingLabel: 'Alte modele, la comandă: globuri personalizate',
     seasonal: true,
   },
   {
     id: 'brelocuri',
     label: 'Brelocuri',
-    intro: 'Din plexiglas colorat, cu nume sau cu o formă decupată laser.',
+    short: 'Brelocuri',
     landing: '/cadouri-personalizate',
+    landingLabel: 'Alte modele, la comandă: brelocuri personalizate',
   },
   {
     id: 'decor',
     label: 'Decor și cadouri',
-    // Only some pieces have a stand (see `stand`): the LOVE decor has none.
-    intro: 'Piese pe două straturi sau decupate pe contur, unele cu suport pentru masă sau raft.',
+    short: 'Decor și cadouri',
     landing: '/cadouri-personalizate',
+    landingLabel: 'Alte modele, la comandă: cadouri personalizate',
   },
 ]
 
@@ -397,16 +400,16 @@ export const shopProducts: ShopProduct[] = [
     name: 'Decor mamă și copil, cu suport',
     category: 'decor',
     image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
-    alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și a unui copil',
+    alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și ale unui copil',
     price: 15,
     material: 'plexiglas',
     finish: 'plexiglas magenta și galben',
     size: [10, 8],
     layers: 2,
     stand: true,
-    summary: 'Siluetele unei mame și a unui copil, sub o arcadă cu trandafiri.',
+    summary: 'Siluetele unei mame și ale unui copil, sub o arcadă cu trandafiri.',
     details: [
-      'Decor din plexiglas pe două straturi, magenta și galben: siluetele unei mame și a unui copil cu balon, sub o arcadă cu trandafiri gravați, cu suport.',
+      'Decor din plexiglas pe două straturi, magenta și galben: siluetele unei mame și ale unui copil cu balon, sub o arcadă cu trandafiri gravați, cu suport.',
       'Un cadou de Ziua Mamei sau pentru o proaspătă mamă.',
     ],
   },
@@ -472,4 +475,7 @@ export function shopOgImage(product: ShopProduct) {
   return `/img/og/og-magazin-${product.slug}.jpg`
 }
 
-export const SHOP_OG_IMAGE = '/img/og/og-magazin.jpg'
+// The old card leads with Christmas globes, the -2 one is year-round.
+export const SHOP_OG_IMAGE = SHOW_CHRISTMAS_PROMO
+  ? '/img/og/og-magazin.jpg'
+  : '/img/og/og-magazin-2.jpg'

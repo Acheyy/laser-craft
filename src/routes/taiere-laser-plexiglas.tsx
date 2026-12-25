@@ -246,7 +246,7 @@ function TaiereLaserPlexiglasPage() {
           },
           {
             name: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
-            alt: 'Decor din plexiglas magenta și galben cu siluetele unei mame și a unui copil cu balon, pe suport',
+            alt: 'Decor din plexiglas magenta și galben cu siluetele unei mame și ale unui copil cu balon, pe suport',
             position: '50% 58%',
           },
         ]}

@@ -77,7 +77,7 @@ export const Route = createFileRoute('/cadouri-personalizate')({
       path: '/cadouri-personalizate',
       image: '/img/og/og-cadouri-personalizate.jpg',
       imageAlt:
-        'Decor din plexiglas magenta și galben cu siluetele unei mame și a unui copil cu balon, pe suport, LaserCraft Craiova',
+        'Decor din plexiglas magenta și galben cu siluetele unei mame și ale unui copil cu balon, pe suport, LaserCraft Craiova',
     }),
     // No Product node here: Google shows product rich results only for a
     // page about one product, and each gift's /magazin page carries its own
@@ -151,7 +151,7 @@ const standDecor: GiftGroup = {
     {
       image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
       shopSlug: 'decor-mama-si-copil',
-      alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și a unui copil',
+      alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și ale unui copil',
       title: 'Mamă și copil, în două culori',
       description: 'Arcadă cu trandafiri gravați și siluete decupate.',
       meta: 'Plexiglas magenta + galben',

@@ -877,7 +877,7 @@ function EmptyCart({ focusHeading }: { focusHeading: boolean }) {
           Coșul este gol
         </h2>
         <p className="mt-3 leading-relaxed text-zinc-600 sm:text-lg">
-          Alegeți din magazin globuri de Crăciun, brelocuri și decoruri tăiate
+          Alegeți din magazin brelocuri, decoruri și globuri de Crăciun tăiate
           laser în atelierul nostru din Craiova, la prețuri fixe de la{' '}
           {formatLei(SHOP_MIN_PRICE)}/buc.
         </p>

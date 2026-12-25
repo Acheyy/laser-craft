@@ -246,7 +246,7 @@ const categories: Category[] = [
         material: 'Plexiglas magenta + galben',
         image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
         shopSlug: 'decor-mama-si-copil',
-        alt: 'Decor din plexiglas magenta și galben cu siluetele unei mame și a unui copil cu balon, pe suport',
+        alt: 'Decor din plexiglas magenta și galben cu siluetele unei mame și ale unui copil cu balon, pe suport',
       },
       {
         title: 'Icoană decorativă',

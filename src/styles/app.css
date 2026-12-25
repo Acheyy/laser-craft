@@ -124,8 +124,15 @@
   mask-image: linear-gradient(to left, #000, transparent 70%);
 }
 
-html {
+/* Smooth only once the visitor has tapped or pressed a key (data-smooth, set
+   in __root.tsx). A page opened at a #section would otherwise glide there
+   while it is still starting up, and on slow phones that glide was cut off
+   half-way. */
+html[data-smooth] {
   scroll-behavior: smooth;
+}
+
+html {
   scroll-padding-top: 5rem;
   -webkit-text-size-adjust: 100%;
 }
@@ -173,7 +180,7 @@ html[data-consent='pending'] [data-mobile-bar] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html[data-smooth] {
     scroll-behavior: auto;
   }
   *,
@@ -426,6 +433,12 @@ html[data-consent='pending'] [data-mobile-bar] {
       animation-timeline: --slabs;
       animation-range: entry 60% contain 45%;
     }
+    .steps-beam {
+      transform-origin: top;
+      animation: grow-y linear both;
+      animation-timeline: view(block);
+      animation-range: entry 60% cover 60%;
+    }
     .slab-offcut {
       animation: offcut linear both;
       animation-timeline: --slabs;
@@ -489,5 +502,103 @@ html[data-consent='pending'] [data-mobile-bar] {
   from {
     opacity: 0;
     transform: translateY(10px);
+  }
+}
+
+/* ---- Shop hero scene (components/ShopHero.tsx) ----
+   The studio photos share the hero's slate, so fading their edges joins them
+   into one picture. */
+.shop-scene-photo {
+  mask-image:
+    linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--fade, 24%),
+      #000 calc(100% - var(--fade, 24%)),
+      transparent
+    ),
+    linear-gradient(transparent, #000 var(--fade-top, 0%), #000 70%, transparent 96%);
+  mask-composite: intersect;
+}
+.shop-scene-oval {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
+    radial-gradient(66% 34% at 50% 50%, #000 62%, transparent);
+}
+/* Below lg the scene starts under the text instead of at the header, so its
+   top edge fades too. The square phone crop shows the pieces taller. */
+@media (max-width: 1023.98px) {
+  .shop-scene-photo {
+    --fade-top: 14%;
+  }
+}
+@media (max-width: 639.98px) {
+  .shop-scene-oval {
+    mask-image:
+      linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
+      radial-gradient(66% 46% at 50% 50%, #000 62%, transparent);
+  }
+}
+/* Focus ring above the photo, which is wider than its link. */
+.shop-scene-link {
+  position: relative;
+}
+.shop-scene-link:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.shop-scene-link:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 4px;
+  border-radius: 0.5rem;
+  pointer-events: none;
+  outline: 2px solid var(--color-amber-400);
+}
+
+/* ---- Shop: name window and cart count ---- */
+
+.name-dialog::backdrop {
+  background: rgb(2 6 24 / 0.72);
+}
+/* The page behind an open window doesn't scroll on touch screens; on desktop
+   hiding the scrollbar would shift the page. */
+@media (pointer: coarse) {
+  html:has(.name-dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .name-dialog[open] {
+    animation: dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .name-dialog[open]::backdrop {
+    animation: fade-in 0.2s ease-out;
+  }
+  .shop-toast,
+  .name-chip {
+    animation: dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .cart-badge {
+    animation: badge-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s backwards;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes badge-pop {
+  from {
+    transform: scale(0.4);
   }
 }

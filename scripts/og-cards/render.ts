@@ -18,7 +18,6 @@ import path from 'node:path'
 import { formatLei } from '~/data/business'
 import {
   SHOP_MIN_PRICE,
-  SHOP_OG_IMAGE,
   type ShopProduct,
   formatPrice,
   formatSize,
@@ -207,8 +206,10 @@ const CARDS: Card[] = [
     media: portrait('litere-volumetrice-decor-eveniment-1'),
   },
   // Shows the lowest shop price: a new one needs a new name in SHOP_OG_IMAGE
+  // (shop.ts). Two of them: this one while the Christmas promo is on, -2 for
+  // the rest of the year.
   {
-    name: ogName(SHOP_OG_IMAGE),
+    name: 'og-magazin',
     title: `Magazin online\n*globuri și cadouri*`,
     chips: [`de la ${formatLei(SHOP_MIN_PRICE)}/buc.`, 'Livrare în toată România', 'Comandă pe WhatsApp'],
     // Three name pieces from the shop, in the /portofoliu card layout. The
@@ -221,6 +222,20 @@ const CARDS: Card[] = [
         { photo: 'glob-craciun-cu-nume-personalizat', x: 0, y: 0, w: 290, h: H, position: '48% 50%' },
         { photo: 'breloc-nume-plexiglas-doua-straturi', x: 306, y: 0, w: 190, h: 252, small: true },
         { photo: 'glob-craciun-lemn-nume-nicolas', x: 306, y: 268, w: 190, h: 252, small: true },
+      ],
+    },
+  },
+  {
+    name: 'og-magazin-2',
+    title: `Magazin online\n*brelocuri și decor*`,
+    chips: [`de la ${formatLei(SHOP_MIN_PRICE)}/buc.`, 'Livrare în toată România', 'Comenzi pe WhatsApp'],
+    media: {
+      width: 496,
+      height: H,
+      tiles: [
+        { photo: 'decor-mama-si-copil-plexiglas-cu-suport', x: 0, y: 0, w: 290, h: H, position: '50% 60%' },
+        { photo: 'breloc-nume-plexiglas-doua-straturi', x: 306, y: 0, w: 190, h: 252, small: true },
+        { photo: 'decor-love-pisici-plexiglas-roz', x: 306, y: 268, w: 190, h: 252, small: true },
       ],
     },
   },
