@@ -118,16 +118,16 @@ function PrivacyPage() {
             numai în mesajul de comandă pe care ni-l trimiteți. Textele de
             personalizare, numele, localitatea și observațiile nu sunt trimise
             către Google Analytics (mai jos găsiți ce date despre magazin
-            primește acesta). Butoanele „Trimiteți comanda
-            pe WhatsApp” și „Trimiteți pe email” doar deschid aplicația cu
+            primește acesta). Butoanele „Trimiteți pe WhatsApp” și „Trimiteți pe email” doar deschid aplicația cu
             mesajul comenzii gata scris; mesajul ne ajunge numai dacă îl
             trimiteți dumneavoastră. Această memorie locală nu necesită acordul
             dumneavoastră, fiindcă este necesară pentru funcționarea coșului pe
             care îl folosiți.
           </p>
           <p>
-            Toate aceste date se șterg când goliți coșul sau când ștergeți
-            datele site-ului din browser.
+            Toate aceste date se șterg din memoria browserului când goliți
+            coșul (cât timp rămâneți pe pagina coșului, le puteți pune înapoi)
+            sau când ștergeți datele site-ului din browser.
           </p>
 
           <h2 className={h2}>Cookie-uri și Google Analytics</h2>

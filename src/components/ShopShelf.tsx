@@ -64,7 +64,13 @@ export function ShopShelf() {
 }
 
 // Named by its name and price; the photo alt stays readable in browse mode.
-function ShelfItem({ product }: { product: ShopProduct }) {
+export function ShelfItem({
+  product,
+  sizes = '(min-width: 1280px) 186px, (min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw',
+}: {
+  product: ShopProduct
+  sizes?: string
+}) {
   const nameId = useId()
   const priceId = useId()
   return (
@@ -78,7 +84,7 @@ function ShelfItem({ product }: { product: ShopProduct }) {
         <ResponsiveImage
           name={product.image}
           alt={product.alt}
-          sizes="(min-width: 1280px) 186px, (min-width: 1024px) 15vw, (min-width: 640px) 31vw, 46vw"
+          sizes={sizes}
           className="h-full w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.06]"
         />
       </div>

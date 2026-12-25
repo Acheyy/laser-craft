@@ -30,6 +30,7 @@ export function PageHero({
   note = DEFAULT_NOTE,
   whatsappMessage,
   media,
+  compact = false,
   children,
 }: {
   crumbs: Crumb[]
@@ -41,6 +42,8 @@ export function PageHero({
   note?: string
   whatsappMessage?: string
   media?: HeroImage[]
+  // Less padding, for a page whose content matters more than its hero (/cos)
+  compact?: boolean
   children?: React.ReactNode
 }) {
   const trail: Crumb[] = [{ label: 'Acasă', to: '/' }, ...crumbs]
@@ -53,7 +56,7 @@ export function PageHero({
         aria-hidden="true"
         className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-amber-500/10 blur-3xl"
       />
-      <Container className="relative py-8 sm:py-12 lg:py-16">
+      <Container className={`relative ${compact ? 'py-5 sm:py-8 lg:py-10' : 'py-8 sm:py-12 lg:py-16'}`}>
         <div
           className={
             hasMedia
@@ -88,7 +91,9 @@ export function PageHero({
               {title}
             </h1>
             {intro && (
-              <div className="mt-4 space-y-3 text-base leading-relaxed text-zinc-300 sm:text-lg">
+              <div
+                className={`${compact ? 'mt-2.5' : 'mt-4'} space-y-3 text-base leading-relaxed text-zinc-300 sm:text-lg`}
+              >
                 {intro}
               </div>
             )}

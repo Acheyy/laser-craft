@@ -577,6 +577,10 @@ html[data-consent='pending'] [data-mobile-bar] {
   .name-dialog[open]::backdrop {
     animation: fade-in 0.2s ease-out;
   }
+  .total-tick {
+    animation: total-tick 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .cart-enter,
   .shop-toast,
   .name-chip {
     animation: dialog-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -600,5 +604,24 @@ html[data-consent='pending'] [data-mobile-bar] {
 @keyframes badge-pop {
   from {
     transform: scale(0.4);
+  }
+}
+@keyframes total-tick {
+  from {
+    opacity: 0.4;
+    transform: translateY(-0.35em);
+  }
+}
+
+/* The cart's phone bar gives way to the on-screen keyboard, which it would
+   cover fields above; it comes back a moment after the field, so it doesn't
+   slide under a finger on its way to "+". */
+@media (pointer: coarse) {
+  .send-bar:not([inert]) {
+    transition-delay: 0.25s;
+  }
+  html:has(#continut :is(input:not([type='radio']), textarea):focus) .send-bar {
+    translate: 0 100%;
+    transition-delay: 0s;
   }
 }

@@ -13,6 +13,7 @@ export function QuantityStepper({
   id,
   label,
   context,
+  compact = false,
   className = '',
 }: {
   value: number
@@ -24,6 +25,8 @@ export function QuantityStepper({
   // Added to the button names where several steppers share a page (the cart:
   // "Mai multe bucăți, Glob cu nume, Maria")
   context?: string
+  // Narrower (118px instead of 138px), same height, for the cart's name rows
+  compact?: boolean
   className?: string
 }) {
   // '' while the field is being retyped; null shows the value itself
@@ -37,7 +40,7 @@ export function QuantityStepper({
   // frame) so the hover fill follows the border, and a focused cell rises
   // above its neighbours so its whole ring shows.
   const buttonClass =
-    'relative inline-flex h-11 w-11 shrink-0 items-center justify-center text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:text-zinc-300 aria-disabled:hover:bg-transparent'
+    `relative inline-flex h-11 ${compact ? 'w-10' : 'w-11'} shrink-0 items-center justify-center text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:text-zinc-300 aria-disabled:hover:bg-transparent`
 
   return (
     <div
@@ -75,7 +78,7 @@ export function QuantityStepper({
             set(value + (event.key === 'ArrowUp' ? 1 : -1))
           }
         }}
-        className="relative h-11 w-12 border-x border-zinc-300 bg-white text-center text-base font-semibold tabular-nums text-zinc-900 focus-visible:z-10"
+        className={`relative h-11 ${compact ? 'w-9' : 'w-12'} border-x border-zinc-300 bg-white text-center text-base font-semibold tabular-nums text-zinc-900 focus-visible:z-10`}
       />
       <button
         type="button"

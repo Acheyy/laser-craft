@@ -346,12 +346,16 @@ function flyToCart(photo: HTMLElement | null) {
 //
 // Open it from flushSync in the click handler: the layout effect then focuses
 // the field inside the tap, which is the only time iOS shows the keyboard.
+//
+// `inCart`: opened from /cos, so it leads back there instead of to it.
 export function NameDialog({
   product,
   onClose,
+  inCart = false,
 }: {
   product: ShopProduct | null
   onClose: () => void
+  inCart?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -432,6 +436,7 @@ export function NameDialog({
               product={product}
               field={product.personalization}
               onClose={close}
+              inCart={inCart}
             />
           </div>
         </div>
@@ -448,10 +453,12 @@ function NameForm({
   product,
   field,
   onClose,
+  inCart,
 }: {
   product: ShopProduct
   field: Personalization
   onClose: () => void
+  inCart: boolean
 }) {
   const cart = useCart()
   const lines = cart.filter((item) => item.slug === product.slug)
@@ -620,16 +627,18 @@ function NameForm({
             })}
           </ul>
           <div className="mt-2 flex flex-wrap items-center gap-x-6">
-            <Link to="/cos" className={`inline-flex min-h-11 items-center gap-1.5 ${textLink}`}>
-              Vedeți coșul ({cartCount(cart)})
-              <Icon name="arrowRight" className="h-4 w-4" />
-            </Link>
+            {!inCart && (
+              <Link to="/cos" className={`inline-flex min-h-11 items-center gap-1.5 ${textLink}`}>
+                Vedeți coșul ({cartCount(cart)})
+                <Icon name="arrowRight" className="h-4 w-4" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={onClose}
               className="inline-flex min-h-11 items-center font-medium text-zinc-700 underline decoration-zinc-400 underline-offset-4 hover:text-zinc-900"
             >
-              Continuați cumpărăturile
+              {inCart ? 'Înapoi la coș' : 'Continuați cumpărăturile'}
             </button>
           </div>
         </div>

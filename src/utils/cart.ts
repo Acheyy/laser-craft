@@ -24,6 +24,10 @@ export type CartLine = {
 export type CartItem = CartLine & { key: string; product: ShopProduct }
 
 const STORAGE_KEY = 'lc-cos'
+// Delivery, buyer's name and notes, kept by /cos. They belong to the cart: an
+// emptied one takes them along wherever it is emptied (see commit), so they
+// don't stay in a shared browser.
+export const DETAILS_KEY = 'lc-cos-detalii'
 export const MAX_QUANTITY = 99
 
 const EMPTY: CartItem[] = []
@@ -97,6 +101,7 @@ function commit(next: CartItem[]) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
     } else {
       localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(DETAILS_KEY)
     }
   } catch {
     // Private mode or a full quota: the cart still works for this visit.
@@ -193,9 +198,39 @@ export function setText(key: string, text: string): string | undefined {
 }
 
 export function removeFromCart(key: string) {
-  const item = getSnapshot().find((i) => i.key === key)
-  commit(getSnapshot().filter((i) => i.key !== key))
-  if (item) trackCartEvent('remove_from_cart', [item])
+  const current = getSnapshot()
+  const index = current.findIndex((i) => i.key === key)
+  const item = current[index]
+  if (!item) return
+  const rest = current.filter((i) => i !== item)
+  // Products are ordered by their first line. When that one goes, the
+  // product's next line takes its place, so the product keeps its own.
+  if (current.findIndex((i) => i.slug === item.slug) === index) {
+    const next = rest.findIndex((i) => i.slug === item.slug)
+    if (next > index) rest.splice(index, 0, ...rest.splice(next, 1))
+  }
+  commit(rest)
+  trackCartEvent('remove_from_cart', [item])
+}
+
+// Undo of a removal: puts the line back where it was. If the same product and
+// text were added again meanwhile, its pieces join that line.
+export function restoreLine(item: CartItem, index: number) {
+  const current = getSnapshot()
+  const existing = current.find((i) => i.key === item.key)
+  commit(
+    existing
+      ? current.map((i) =>
+          i === existing ? { ...i, quantity: clampQuantity(i.quantity + item.quantity) } : i,
+        )
+      : [...current.slice(0, index), item, ...current.slice(index)],
+  )
+  trackCartEvent('add_to_cart', [item])
+}
+
+// Undo of emptying the cart. No event, as emptying it sends none.
+export function restoreCart(cart: CartItem[]) {
+  commit(cart)
 }
 
 export function clearCart() {
@@ -208,6 +243,21 @@ export function cartCount(cart: CartItem[]) {
 
 export function cartTotal(cart: CartItem[]) {
   return cart.reduce((sum, item) => sum + item.quantity * item.product.price, 0)
+}
+
+export type CartGroup = { product: ShopProduct; items: CartItem[] }
+
+// The lines of one product together, products in the order they were added:
+// five keychains with five names are one product with five names, on /cos and
+// in the order message.
+export function groupByProduct(cart: CartItem[]): CartGroup[] {
+  const groups = new Map<string, CartGroup>()
+  for (const item of cart) {
+    const group = groups.get(item.slug)
+    if (group) group.items.push(item)
+    else groups.set(item.slug, { product: item.product, items: [item] })
+  }
+  return [...groups.values()]
 }
 
 // A required name that is still empty (a line saved before the field was
@@ -247,25 +297,38 @@ export type OrderDetails = {
   note: string
 }
 
-// "Numele de pe glob: „Maria”"; an empty optional field reads "ca în poză".
-function personalizationLine(item: CartItem) {
-  const field = item.product.personalization
-  if (!field) return ''
-  return item.text
-    ? `${field.label}: „${item.text}”`
-    : `${field.label}: ca în poză („${field.example}”)`
+// WhatsApp turns *x*, _x_, ~x~ and `x` into formatting and hides the marks, so
+// a text to be cut with them says so in words.
+const MARKS = { '*': 'steluță', _: 'liniuță jos', '~': 'tildă', '`': 'accent grav' }
+
+function marksNote(text: string) {
+  const found = Object.entries(MARKS).flatMap(([mark, name]) => (text.includes(mark) ? name : []))
+  return found.length ? ` (semne în text: ${found.join(', ')})` : ''
 }
 
-// The order as plain text for WhatsApp and email. Plain hyphens and line
+// "Numele de pe glob: „Maria”"; several names go one per line, which is how
+// the workshop reads them. An empty optional field reads "ca în poză".
+function personalizationLines({ product, items }: CartGroup) {
+  const field = product.personalization
+  if (!field) return []
+  const text = (item: CartItem) =>
+    item.text ? `„${item.text}”${marksNote(item.text)}` : `ca în poză („${field.example}”)`
+  if (items.length === 1) return [`${field.label}: ${text(items[0])}`]
+  return [
+    `${field.label}:`,
+    ...items.map((item) => `${text(item)}${item.quantity > 1 ? ` – ${item.quantity} buc.` : ''}`),
+  ]
+}
+
+// The order as plain text for WhatsApp and email. Plain dashes and line
 // breaks only: WhatsApp would turn *…* or _…_ into formatting.
 export function orderMessage(cart: CartItem[], details: OrderDetails) {
-  const lines = cart.map((item, index) => {
-    const { product } = item
-    const personal = personalizationLine(item)
+  const lines = groupByProduct(cart).map((group, index) => {
+    const { product, items } = group
     return [
       `${index + 1}. ${product.name} (${product.finish}, ${formatSize(product.size)})`,
-      ...(personal ? [`   ${personal}`] : []),
-      `   ${item.quantity} × ${formatLei(product.price)} = ${formatLei(item.quantity * product.price)}`,
+      ...personalizationLines(group),
+      `${cartCount(items)} × ${formatLei(product.price)} = ${formatLei(cartTotal(items))}`,
     ].join('\n')
   })
   const name = normalizeText(details.name)
@@ -275,8 +338,8 @@ export function orderMessage(cart: CartItem[], details: OrderDetails) {
   return [
     'Bună ziua! Aș dori să comand din magazinul LaserCraft:',
     '',
-    ...lines,
-    '',
+    // A blank line after each product
+    ...lines.flatMap((line) => [line, '']),
     // Only the courier costs extra, so only it gets the "(fără livrare)".
     `Total produse: ${formatLei(cartTotal(cart))}${courier ? ' (fără livrare)' : ''}`,
     courier
