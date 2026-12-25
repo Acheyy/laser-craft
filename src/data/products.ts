@@ -25,6 +25,10 @@ export type Product = {
   alt: string
   // object-position for the cropped tile frame, when the subject is off-centre
   imagePosition?: string
+  // Another photo for the small menu thumbnails, where the tile photo's
+  // subject is unreadable
+  menuImage?: ImageName
+  menuImagePosition?: string
   group: 'home' | 'business'
   // Short request, used as is by the model and idea cards
   whatsappMessage: string
@@ -96,6 +100,8 @@ const productData: ProductData[] = [
     image: '/img/products/litere-volumetrice-decor-eveniment-1',
     alt: 'Litere volumetrice din plexiglas alb pe panou crem, decor de eveniment',
     imagePosition: '50% 0%',
+    menuImage: '/img/products/litere-volumetrice-decor-eveniment-2',
+    menuImagePosition: '30% 50%',
     group: 'business',
     whatsappMessage: 'Bună ziua! Aș dori o ofertă pentru litere volumetrice.',
     whatsappHint:
@@ -133,10 +139,13 @@ const allProducts: Product[] = productData.map((product) => ({
   orderMessage: `${product.whatsappMessage} ${product.whatsappHint}`,
 }))
 
-// Seasonal products go first while the promo is on and stay listed afterwards.
+// Seasonal products go first while the promo is on and last for the rest of
+// the year, like the shop categories.
+const seasonal = allProducts.filter((p) => p.seasonal)
+const yearRound = allProducts.filter((p) => !p.seasonal)
 export const products: Product[] = SHOW_CHRISTMAS_PROMO
-  ? [...allProducts.filter((p) => p.seasonal), ...allProducts.filter((p) => !p.seasonal)]
-  : allProducts
+  ? [...seasonal, ...yearRound]
+  : [...yearRound, ...seasonal]
 
 export const productGroups = [
   { label: 'Pentru casă și cadouri', items: products.filter((p) => p.group === 'home') },

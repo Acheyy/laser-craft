@@ -51,9 +51,9 @@ export const DPI = '1200\u00a0DPI'
 // rendered until they are filled in.
 export const COMPANY: { name: string; cui: string; regCom: string } | null = null
 
-// Seasonal promo for the Christmas ornaments (home tile, menu badge).
-// Switch off after the holidays.
-export const SHOW_CHRISTMAS_PROMO = true
+// Seasonal promo for the Christmas ornaments (home strip, menu badge, shop and
+// menu order). Off since Christmas 2026; switch it on again in the autumn.
+export const SHOW_CHRISTMAS_PROMO = false
 
 // Owner facts not supplied yet. Like COMPANY, each one renders nothing until
 // it is filled in; the pages and the schema pick them up automatically.

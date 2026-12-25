@@ -24,6 +24,7 @@ import {
 import {
   DPI,
   URGENT,
+  SHOW_CHRISTMAS_PROMO,
   activeChristmasDeadline,
   bucharestTodayIso,
   formatLei,
@@ -576,9 +577,13 @@ function GloburiCraciunPage() {
             </strong>
           ) : (
             <span>
-              <strong className="font-semibold text-white">
-                Comandați din timp înainte de sărbători.
-              </strong>{' '}
+              {SHOW_CHRISTMAS_PROMO && (
+                <>
+                  <strong className="font-semibold text-white">
+                    Comandați din timp înainte de sărbători.
+                  </strong>{' '}
+                </>
+              )}
               {urgentSentence}
             </span>
           )}

@@ -1,94 +1,180 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { OrderBlock } from '~/components/Contact'
+import { Faq } from '~/components/Faq'
 import { Hero } from '~/components/Hero'
+import { HomeOrder } from '~/components/HomeOrder'
 import { Icon } from '~/components/Icon'
-import { ProductTiles } from '~/components/ProductCards'
+import { MaterialSlabs } from '~/components/MaterialSlabs'
+import { ProductSheet } from '~/components/ProductSheet'
 import { RecentWork } from '~/components/RecentWork'
 import { ResponsiveImage, type ImageName } from '~/components/ResponsiveImage'
+import { ShopShelf } from '~/components/ShopShelf'
 import { Testimonials } from '~/components/Testimonials'
 import {
+  CheckList,
   Container,
   Section,
   SectionHeader,
   buttonClass,
   textLink,
+  textLinkDark,
 } from '~/components/ui'
 import {
   ACRYLIC_PRICE_PER_CM2,
   DELIVERY,
-  DPI,
+  PHONE_DISPLAY,
   PLAQUE_MIN_PRICE,
-  PRECISION,
+  RESPONSE_TIME,
   SHOW_CHRISTMAS_PROMO,
   URGENT,
   activeChristmasDeadline,
   bucharestTodayIso,
   formatLei,
+  plaquePricing,
   type ActiveChristmasDeadline,
 } from '~/data/business'
-import { getProduct } from '~/data/products'
-import { getShopProduct, minPriceIn } from '~/data/shop'
-import { seo } from '~/utils/seo'
+import { getProduct, products } from '~/data/products'
+import { SHOP_MIN_PRICE, minPriceIn } from '~/data/shop'
+import { BUSINESS_ID, SITE_URL, absoluteUrl, jsonLd, seo } from '~/utils/seo'
+
+const TITLE = 'Tăiere și gravură laser Craiova – plexiglas, lemn | LaserCraft'
+
+// The page and the services it lists, tied to the business and website nodes
+// of the site-wide graph (__root.tsx).
+const pageGraph = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${SITE_URL}/#webpage`,
+  url: `${SITE_URL}/`,
+  name: TITLE,
+  inLanguage: 'ro',
+  isPartOf: { '@id': `${SITE_URL}/#website` },
+  about: { '@id': BUSINESS_ID },
+  primaryImageOfPage: {
+    '@type': 'ImageObject',
+    url: absoluteUrl('/img/products/numar-casa-plexiglas-negru-model-floral-1200.webp'),
+  },
+  mainEntity: {
+    '@type': 'ItemList',
+    name: 'Produse și servicii LaserCraft',
+    itemListElement: [
+      ...products.map((product) => ({ name: product.label, path: product.to })),
+      { name: 'Tăiere laser lemn și MDF', path: '/servicii#taiere-laser-lemn' },
+    ].map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(item.path),
+    })),
+  },
+}
 
 export const Route = createFileRoute('/')({
   component: HomePage,
   // Today's date in Romania for the Christmas deadline copy. It is computed
   // once on the server and hydrated, so both renders show the same text.
   loader: () => ({ today: bucharestTodayIso() }),
-  head: () =>
-    seo({
-      title: 'Tăiere și gravură laser Craiova – plexiglas, lemn | LaserCraft',
+  head: () => ({
+    ...seo({
+      title: TITLE,
       description:
         `Atelier de tăiere și gravură laser în Craiova: plăcuțe de adresă din plexiglas de la ${formatLei(PLAQUE_MIN_PRICE)}, litere volumetrice, decor de evenimente, gravură pe lemn și sticlă.`,
       path: '/',
       image: '/img/og/og-home-2.jpg',
+      imageAlt:
+        'Lucrări LaserCraft din Craiova: plăcuță de adresă cu cifre aurii, glob din plexiglas, decor mamă și copil și litere volumetrice',
     }),
+    scripts: [jsonLd(pageGraph)],
+  }),
 })
 
 // Owner-supplied dates like '10 decembrie', and 'de la 8 lei', must not split
 // across lines.
 const keepTogether = (text: string) => text.replace(/ /g, '\u00a0')
 
-// Materials and limits already published on the landing pages; each heading
-// links there.
-const capabilities: Array<{
-  title: string
-  to: '/taiere-laser-plexiglas' | '/servicii' | '/gravura-laser-craiova'
-  hash?: string
-  facts: Array<[label: string, value: string]>
-}> = [
-  {
-    title: 'Tăiere laser plexiglas',
-    to: '/taiere-laser-plexiglas',
-    facts: [
-      ['Grosime', 'până la 25\u00a0mm'],
-      ['Precizie', PRECISION],
-      ['Preț', `${formatLei(ACRYLIC_PRICE_PER_CM2)}/cm²`],
-    ],
-  },
-  {
-    title: 'Tăiere laser lemn și MDF',
-    to: '/servicii',
-    hash: 'taiere-laser-lemn',
-    facts: [
-      ['Lemn masiv', 'până la 15\u00a0mm'],
-      ['Placaj și MDF', 'până la 20\u00a0mm'],
-    ],
-  },
-  {
-    title: 'Gravură laser',
-    to: '/gravura-laser-craiova',
-    facts: [
-      ['Materiale', 'lemn, sticlă, piele, plexiglas'],
-      ['Rezoluție', `până la ${DPI}`],
-    ],
-  },
-]
-
 const workshopFacts = [
   'De la o singură piesă la serii mari',
   `${URGENT[0].toUpperCase()}${URGENT.slice(1)}`,
   DELIVERY.replace(/\.$/, ''),
+]
+
+const plaquePrices = [...plaquePricing].sort((a, b) => a.price - b.price)
+const cheapest = plaquePrices[0]
+const dearest = plaquePrices[plaquePrices.length - 1]
+
+// Short, self-contained answers from facts published on the inner pages, each
+// linking to the page with the details. Deliberately no lead time, courier
+// cost or payment method: the owner hasn't given them.
+const questions = [
+  {
+    question: 'Cât costă o plăcuță de adresă personalizată?',
+    answer: (
+      <p>
+        O plăcuță de adresă din plexiglas pe 2 straturi costă la LaserCraft Craiova între{' '}
+        {cheapest.price} și {formatLei(dearest.price)}, în funcție de mărime:{' '}
+        {plaquePrices.map(({ size, price }) => `${formatLei(price)} la ${size}`).join(', ')}.
+        Pentru alte dimensiuni, un logo sau un design propriu, stabilim prețul printr-o ofertă
+        gratuită. Vedeți{' '}
+        <Link to="/placute-adresa" className={textLink}>
+          modelele de plăcuțe de adresă
+        </Link>
+        .
+      </p>
+    ),
+  },
+  {
+    question: 'Cât costă tăierea plexiglasului la comandă în Craiova?',
+    answer: (
+      <p>
+        La atelierul LaserCraft din Craiova, tăierea laser a plexiglasului costă{' '}
+        {formatLei(ACRYLIC_PRICE_PER_CM2)}/cm². Se înmulțesc lungimea și lățimea piesei: un panou
+        de 20&nbsp;×&nbsp;20&nbsp;cm ajunge la aproximativ{' '}
+        {formatLei(20 * 20 * ACRYLIC_PRICE_PER_CM2)}. Pentru cantități mari oferim reduceri, iar
+        prețul final îl confirmăm în oferta gratuită. Detalii găsiți pe pagina{' '}
+        <Link to="/taiere-laser-plexiglas" className={textLink}>
+          tăiere laser plexiglas
+        </Link>
+        .
+      </p>
+    ),
+  },
+  {
+    question: 'Realizați și o singură piesă sau doar serii?',
+    answer: (
+      <p>
+        Realizăm și o singură piesă, fie că este un breloc cu nume, o plăcuță de adresă sau un
+        prototip din plexiglas. Lucrăm și în serie, iar pentru cantități mari oferim reduceri.
+        Produsele cu preț fix, de la {formatLei(SHOP_MIN_PRICE)}{' '}
+        bucata, le puteți comanda din{' '}
+        <Link to="/magazin" className={textLink}>
+          magazinul online
+        </Link>
+        .
+      </p>
+    ),
+  },
+  {
+    question: 'Livrați și în afara Craiovei?',
+    answer: (
+      <p>
+        Da, LaserCraft trimite comenzile prin curier oriunde în România, nu doar în Craiova și în
+        județul Dolj. Dacă vă este mai la îndemână, le puteți ridica personal din Craiova. Vedeți{' '}
+        <Link to="/contact" className={textLink}>
+          programul și datele de contact
+        </Link>
+        .
+      </p>
+    ),
+  },
+  {
+    question: 'Cum comand și cât de repede primesc un răspuns?',
+    answer: (
+      <p>
+        Trimiteți-ne pe WhatsApp, la {keepTogether(PHONE_DISPLAY)}, o poză sau o descriere a
+        produsului dorit, împreună cu dimensiunile și cantitatea; ne puteți contacta și telefonic
+        sau pe email. {RESPONSE_TIME} Oferta gratuită cuprinde prețul și termenul de execuție.
+      </p>
+    ),
+  },
 ]
 
 function HomePage() {
@@ -101,138 +187,47 @@ function HomePage() {
         <ChristmasStrip deadline={activeChristmasDeadline(today)} />
       )}
 
-      {/* Less space above the tiles on phones, so their first row starts
-          inside the first screen. */}
-      <Section className="max-sm:pt-6">
-        <SectionHeader
-          title="Ce realizăm în atelier"
-          className="max-sm:mb-4"
-        />
-        <ProductTiles />
-        <ShopTeaser />
-
-        <div className="mt-14 sm:mt-20">
-          <SectionHeader
-            title={'Tăiere și gravură laser în\u00a0Craiova: materiale și grosimi'}
-            className="mb-6! sm:mb-8!"
-          />
-          <ul className="grid gap-3 sm:grid-cols-3 sm:gap-5">
-            {capabilities.map((item) => (
-              <li
-                key={item.title}
-                className="relative rounded-2xl border border-paper-line bg-paper p-5 sm:p-6"
-              >
-                <h3 className="text-lg font-semibold leading-snug text-zinc-900">
-                  {/* includeHash: the lemn link points to a /servicii
-                      section, not to the page itself (aria-current). The
-                      ::after layer makes the whole card the tap target. */}
-                  <Link
-                    to={item.to}
-                    hash={item.hash}
-                    activeOptions={{ includeHash: true }}
-                    className={`${textLink} after:absolute after:inset-0 after:rounded-2xl`}
-                  >
-                    {item.title}
-                  </Link>
-                </h3>
-                <dl className="mt-3 divide-y divide-paper-line text-[15px]">
-                  {item.facts.map(([label, value]) => (
-                    // Label above the value in the narrow tablet columns
-                    <div
-                      key={label}
-                      className="flex items-baseline justify-between gap-4 py-2 sm:max-lg:flex-col sm:max-lg:gap-0.5"
-                    >
-                      <dt className="text-zinc-600">{label}</dt>
-                      <dd className="text-right font-semibold text-zinc-900 sm:max-lg:text-left">
-                        {value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-5 flex flex-col gap-x-8 gap-y-2 text-zinc-700 sm:mt-6 lg:flex-row lg:flex-wrap">
-            {workshopFacts.map((fact) => (
-              <li key={fact} className="flex items-start gap-2">
-                <Icon
-                  name="check"
-                  strokeWidth={2.25}
-                  className="mt-0.5 w-5 h-5 shrink-0 text-amber-600"
-                />
-                {fact}
-              </li>
-            ))}
-          </ul>
-          <Link
-            to="/servicii"
-            className={`mt-4 inline-flex min-h-11 items-center gap-1.5 ${textLink}`}
-          >
-            Toate serviciile și prețurile
-            <Icon name="arrowRight" className="w-4 h-4" />
-          </Link>
-        </div>
+      <Section className="max-sm:pt-9">
+        <SectionHeader title="Ce realizăm în atelier" className="max-sm:mb-5" />
+        <ProductSheet />
       </Section>
+
+      <ShopShelf />
 
       <RecentWork />
 
-      {/* White: RecentWork above is already a paper band. */}
+      <Section tone="dark">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <div>
+            <SectionHeader
+              dark
+              title={'Tăiere și gravură laser în\u00a0Craiova: materiale și grosimi'}
+              className="mb-0! sm:mb-0!"
+            />
+            <p className="mt-5 leading-relaxed text-zinc-300 sm:text-lg">
+              LaserCraft este un atelier de tăiere și gravură laser din Craiova, județul Dolj.
+              Tăiem plexiglas, lemn masiv, placaj și MDF, iar gravură facem pe lemn, sticlă, piele
+              și plexiglas. Grosimile maxime sunt desenate la aceeași scară.
+            </p>
+            <CheckList dark items={workshopFacts} className="mt-6" />
+            <Link
+              to="/servicii"
+              className={`mt-5 inline-flex min-h-11 items-center gap-1.5 ${textLinkDark}`}
+            >
+              Toate serviciile și prețurile
+              <Icon name="arrowRight" className="w-4 h-4" />
+            </Link>
+          </div>
+          <MaterialSlabs />
+        </div>
+      </Section>
+
       <Testimonials tone="white" />
 
-      <OrderBlock />
+      <Faq items={questions} />
+
+      <HomeOrder />
     </>
-  )
-}
-
-// Pieces that are in neither the tiles, the hero collage, the Christmas strip
-// nor RecentWork, so no photo shows twice on the home page.
-const teaserProducts = [
-  'glob-craciun-lemn-craiova',
-  'glob-craciun-fericit',
-  'breloc-inima-geometrica',
-  'breloc-os-caine',
-].map((slug) => getShopProduct(slug)!)
-
-const globesFrom = formatLei(minPriceIn('craciun'))
-const keychainsFrom = formatLei(minPriceIn('brelocuri'))
-// Christmas first while the promo is on, like the shop itself.
-const teaserOffer = SHOW_CHRISTMAS_PROMO
-  ? `Globuri de Crăciun de la ${globesFrom}, brelocuri de la ${keychainsFrom}`
-  : `Brelocuri de la ${keychainsFrom}, globuri de Crăciun de la ${globesFrom}`
-
-// The fixed-price shop, right under the tiles that lead to the made-to-order
-// pages. The thumbnails are decorative (alt=""): the text says what is sold.
-// Dark button: the gradient stays for WhatsApp.
-function ShopTeaser() {
-  return (
-    <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:mt-6 sm:p-5 lg:flex-row lg:items-center lg:gap-6">
-      <div className="flex shrink-0 gap-1.5">
-        {teaserProducts.map((product) => (
-          <div
-            key={product.slug}
-            className="h-14 w-14 overflow-hidden rounded-lg bg-white ring-1 ring-amber-200"
-          >
-            <ResponsiveImage
-              name={product.image}
-              alt=""
-              sizes="56px"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        ))}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h3 className="text-lg font-semibold leading-snug text-zinc-900">Magazin online</h3>
-        <p className="mt-0.5 text-zinc-700">
-          {/* Not "cu numele dorit": the 7-lei keychain takes no name. */}
-          {teaserOffer} – prețuri fixe, comandați direct din magazin.
-        </p>
-      </div>
-      <Link to="/magazin" className={buttonClass('dark', 'md', 'shrink-0')}>
-        Intrați în magazin
-        <Icon name="arrowRight" className="w-5 h-5" />
-      </Link>
-    </div>
   )
 }
 
@@ -287,7 +282,7 @@ function ChristmasStrip({ deadline }: { deadline: ActiveChristmasDeadline | null
               ? `comandați până la ${keepTogether(deadline.next.label)}${
                   deadline.next.kind === 'pickup' ? ', cu ridicare din Craiova' : ''
                 }`
-              : `${keepTogether(`de la ${globesFrom}`)}, comandați\u00a0online`}
+              : `${keepTogether(`de la ${formatLei(minPriceIn('craciun'))}`)}, comandați\u00a0online`}
           </p>
           <Icon
             name="arrowRight"

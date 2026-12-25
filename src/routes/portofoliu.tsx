@@ -311,10 +311,13 @@ const categories: Category[] = [
   },
 ]
 
-// Christmas ornaments go first while the promo is on (same rule as the menu).
+// Christmas ornaments go first while the promo is on and last for the rest of
+// the year (same rule as the menu).
+const seasonal = categories.filter((c) => c.seasonal)
+const yearRound = categories.filter((c) => !c.seasonal)
 const sections = SHOW_CHRISTMAS_PROMO
-  ? [...categories.filter((c) => c.seasonal), ...categories.filter((c) => !c.seasonal)]
-  : categories
+  ? [...seasonal, ...yearRound]
+  : [...yearRound, ...seasonal]
 
 function PortofoliuPage() {
   return (

@@ -28,8 +28,10 @@ import {
   MAPS_URL,
   PHONE_E164,
   SOCIAL_LINKS,
+  formatLei,
   openingHours,
 } from '~/data/business'
+import { SHOP_MIN_PRICE } from '~/data/shop'
 import { gaHeadScript, trackContactClick } from '~/utils/analytics'
 import { focusTarget } from '~/utils/focus'
 
@@ -38,7 +40,7 @@ const businessPhotos = (
   [
     '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
     '/img/products/litere-volumetrice-decor-eveniment-1',
-    '/img/products/glob-craciun-cu-nume-personalizat',
+    '/img/products/numar-casa-plexiglas-negru-model-floral',
   ] satisfies ImageName[]
 ).map((name) => absoluteUrl(`${name}-${imageMeta(name).width}.webp`))
 
@@ -94,10 +96,16 @@ const structuredData = {
         opens: row.opens,
         closes: row.closes,
       })),
-      priceRange: '$$',
+      priceRange: `de la ${formatLei(SHOP_MIN_PRICE)}`,
       currenciesAccepted: 'RON',
-      // The price list on /servicii carries this @id.
-      hasOfferCatalog: { '@id': `${SITE_URL}/servicii#catalog` },
+      // The price list on /servicii carries this @id; type, name and url make
+      // the reference readable on the pages that don't include the list.
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        '@id': `${SITE_URL}/servicii#catalog`,
+        name: 'Servicii de tăiere și gravură laser – LaserCraft Craiova',
+        url: `${SITE_URL}/servicii`,
+      },
     },
     {
       '@type': 'WebSite',

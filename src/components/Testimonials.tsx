@@ -10,7 +10,7 @@ import type { ProductPath } from '~/data/products'
 //
 // The layout follows the count: one quote is a pull quote, two share a
 // narrower two-column row, three fill the desktop row. Pass tone="white"
-// where the section above is already paper (home, after RecentWork).
+// next to a section that is already paper (home, before the FAQ).
 export function Testimonials({
   to,
   items = TESTIMONIALS,

@@ -8,7 +8,7 @@ import { SHOW_CHRISTMAS_PROMO, formatLei, whatsappHref } from '~/data/business'
 import { type Product, products as allProducts } from '~/data/products'
 import { type ShopProduct, linkedShopProduct } from '~/data/shop'
 
-// Grid of product tiles linking to the landing pages (home, /servicii, 404).
+// Grid of product tiles linking to the landing pages (/servicii, 404).
 // Photos are cropped to 4:5 (square from sm), so each product image is chosen
 // to survive that crop.
 export function ProductTiles({
