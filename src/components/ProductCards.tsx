@@ -5,29 +5,21 @@ import { Icon, WhatsAppIcon } from '~/components/Icon'
 import { ResponsiveImage, type ImageName, imageMeta } from '~/components/ResponsiveImage'
 import { buttonClass } from '~/components/ui'
 import { SHOW_CHRISTMAS_PROMO, formatLei, whatsappHref } from '~/data/business'
-import { type Product, products as allProducts } from '~/data/products'
+import { type Product, products } from '~/data/products'
 import { type ShopProduct, linkedShopProduct } from '~/data/shop'
 
-// Grid of product tiles linking to the landing pages (/servicii, 404).
+// Grid of product tiles linking to the landing pages (404).
 // Photos are cropped to 4:5 (square from sm), so each product image is chosen
 // to survive that crop.
 export function ProductTiles({
-  products = allProducts,
   headingLevel = 'h3',
   priorityFirst = false,
-  columns = 3,
 }: {
-  products?: Product[]
   headingLevel?: 'h2' | 'h3'
   priorityFirst?: boolean
-  columns?: 3 | 4
 }) {
   return (
-    <ul
-      className={`grid grid-cols-2 gap-3 sm:gap-5 ${
-        columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-      }`}
-    >
+    <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
       {products.map((product, index) => (
         <li key={product.to}>
           <ProductTile
@@ -108,17 +100,20 @@ export type ModelItem = {
 // slot of an odd 2-column grid (pass className="lg:hidden" when the desktop
 // grid is already full). layout="wide" is for a tile spanning two desktop
 // columns: text left, WhatsApp button right, no stretching to the row height.
+// `dark`: on a slate section, drawn as a piece still to be cut.
 export function IdeaCard({
   title = 'Aveți altă idee?',
   text,
   whatsappMessage,
   layout = 'stack',
+  dark = false,
   className = '',
 }: {
   title?: string
   text: React.ReactNode
   whatsappMessage: string
   layout?: 'stack' | 'wide'
+  dark?: boolean
   className?: string
 }) {
   const wide = layout === 'wide'
@@ -128,7 +123,11 @@ export function IdeaCard({
       target="_blank"
       rel="noopener"
       data-placement="gallery-idea"
-      className={`flex flex-col justify-center rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 text-zinc-900 transition-colors hover:border-amber-400 hover:bg-amber-100 sm:p-6 ${
+      className={`flex flex-col justify-center rounded-2xl border-2 border-dashed p-4 transition-colors sm:p-6 ${
+        dark
+          ? 'border-amber-400/50 text-white hover:border-amber-400 hover:bg-white/5'
+          : 'border-amber-300 bg-amber-50 text-zinc-900 hover:border-amber-400 hover:bg-amber-100'
+      } ${
         wide
           ? 'lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:self-center lg:text-left'
           : ''
@@ -136,12 +135,16 @@ export function IdeaCard({
     >
       <span className="flex flex-col">
         <span className="font-semibold leading-snug sm:text-lg">{title}</span>
-        <span className="mt-1.5 text-sm leading-relaxed text-zinc-700">{text}</span>
+        <span
+          className={`mt-1.5 text-sm leading-relaxed ${dark ? 'text-zinc-300' : 'text-zinc-700'}`}
+        >
+          {text}
+        </span>
       </span>
       <span
-        className={`mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-amber-800 ${
-          wide ? 'lg:hidden' : ''
-        }`}
+        className={`mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold ${
+          dark ? 'text-amber-300' : 'text-amber-800'
+        } ${wide ? 'lg:hidden' : ''}`}
       >
         <WhatsAppIcon className="w-4 h-4 shrink-0" />
         Scrieți-ne pe WhatsApp

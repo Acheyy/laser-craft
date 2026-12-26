@@ -8,22 +8,39 @@ import { cartCount, cartTotal, useCart } from '~/utils/cart'
 
 // Always-reachable contact on phones. It slides in once the hero (which has
 // the same two buttons) is scrolled away, and is hidden by app.css while the
-// menu or the cookie banner is open.
+// menu or the cookie banner is open. Where the hero's buttons come after its
+// pictures (data-hero-actions), it is there from the start and only yields
+// while they are on the screen.
 //
-// In the shop, once something is in the cart, the cart becomes the main
-// button and the bar shows straight away: the next step there is sending the
-// order, not finding the contact buttons.
+// Where pieces are added to the cart (the shop, the gifts page), once there is
+// something in it, the cart becomes the main button and the bar shows straight
+// away: the next step there is sending the order, not finding the contact
+// buttons.
+const HEADER_PX = 64
+const BAR_PX = 64
+
 export function MobileActionBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const cart = useCart()
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 480)
+    const onScroll = () => {
+      const actions = document.querySelector('[data-hero-actions]')?.getBoundingClientRect()
+      setScrolled(
+        actions
+          ? actions.bottom < HEADER_PX || actions.top > window.innerHeight - BAR_PX
+          : window.scrollY > 480,
+      )
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [pathname])
 
   // Both pages end in their own send button.
   if (pathname === '/contact' || pathname === '/cos') return null
@@ -31,7 +48,11 @@ export function MobileActionBar() {
   const message = whatsappMessageFor(pathname)
   const count = cartCount(cart)
   const showCart =
-    count > 0 && (pathname === '/magazin' || pathname.startsWith('/magazin/'))
+    count > 0 &&
+    (pathname === '/magazin' ||
+      pathname.startsWith('/magazin/') ||
+      pathname === '/cadouri-personalizate' ||
+      pathname === '/gravura-laser-craiova')
   const visible = scrolled || showCart
 
   return (
@@ -70,7 +91,7 @@ export function MobileActionBar() {
             rel="noopener"
             className={buttonClass('outlineDark', 'md', 'px-4!')}
           >
-            <WhatsAppIcon className="w-5 h-5" />
+            <WhatsAppIcon className="w-5 h-5 shrink-0" />
             WhatsApp
           </a>
         </div>
@@ -82,7 +103,7 @@ export function MobileActionBar() {
             rel="noopener"
             className={buttonClass('primary', 'md')}
           >
-            <WhatsAppIcon className="w-5 h-5" />
+            <WhatsAppIcon className="w-5 h-5 shrink-0" />
             WhatsApp
           </a>
           <a href={PHONE_HREF} className={buttonClass('outlineDark', 'md')}>

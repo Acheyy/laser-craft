@@ -1,12 +1,19 @@
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
 import type * as React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
-import { Link } from '@tanstack/react-router'
-import { OrderBlock } from '~/components/Contact'
+import { flushSync } from 'react-dom'
+import { DpiScale } from '~/components/DpiScale'
+import { ENGRAVING_FORM_ID, EngravingForm, EngravingStage } from '~/components/EngravingRequest'
 import { Faq } from '~/components/Faq'
-import { Highlight, PageHero } from '~/components/PageHero'
-import { IdeaCard, ModelCard, type ModelItem } from '~/components/ProductCards'
-import { ResponsiveImage, imageMeta } from '~/components/ResponsiveImage'
-import { RateCard, Section, SectionHeader, textLink } from '~/components/ui'
+import { useRequestValues } from '~/components/FormFields'
+import { RequestCard } from '~/components/GiftPieces'
+import { Icon } from '~/components/Icon'
+import { OrderTicket } from '~/components/OrderTicket'
+import { Highlight } from '~/components/PageHero'
+import { ResponsiveImage } from '~/components/ResponsiveImage'
+import { ServiceHero } from '~/components/ServiceHero'
+import { NameDialog, ShopCard, ShopToast } from '~/components/Shop'
+import { Container, RateCard, Section, SectionHeader, textLink, textLinkDark } from '~/components/ui'
 import {
   ACRYLIC_EXAMPLE,
   ACRYLIC_PRICE_PER_CM2,
@@ -17,6 +24,8 @@ import {
   formatLei,
 } from '~/data/business'
 import { getProduct } from '~/data/products'
+import { type ShopProduct, linkedShopProduct } from '~/data/shop'
+import { engravingDraft } from '~/utils/service-requests'
 import {
   BUSINESS_ID,
   SERVICE_AREA,
@@ -71,51 +80,43 @@ export const Route = createFileRoute('/gravura-laser-craiova')({
 
 const product = getProduct('/gravura-laser-craiova')
 
-const detailImage = '/img/products/gravura-lemn-detaliu-nume' as const
-const detailImageMeta = imageMeta(detailImage)
+// Engraved pieces made in the workshop; the first three are in the shop
+const engravedPieces = [
+  'glob-craciun-lemn-cu-nume',
+  'glob-craciun-lemn-cu-nume-si-ren',
+  'decor-mama-si-copil',
+].map((slug) => linkedShopProduct(slug)!)
 
-// Engraved pieces made in the workshop (the same photos as on the globuri and
-// cadouri pages). The idea tile completes the 2×2 phone grid and the desktop row.
-const examples: ModelItem[] = [
-  {
-    title: 'Glob din lemn cu nume',
-    description: 'Numele și desenul, gravate laser în lemn baițuit.',
-    meta: 'Lemn baițuit',
-    image: '/img/products/glob-craciun-lemn-nume-nicolas',
-    shopSlug: 'glob-craciun-lemn-cu-nume',
-    alt: 'Glob de Crăciun rotund din lemn baițuit, gravat laser cu numele „Nicolas”, un om de zăpadă cu joben și mătură, o căsuță cu horn și fulgi de nea',
-  },
-  {
-    title: 'Mamă și copil, în două culori',
-    description: 'Arcadă cu trandafiri gravați și siluete decupate.',
-    meta: 'Plexiglas magenta + galben',
-    image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
-    shopSlug: 'decor-mama-si-copil',
-    alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și ale unui copil',
-  },
-  {
-    title: 'Breloc gravat cu mesaj',
-    description: 'Mesaj și desen gravate laser, cu inel metalic.',
-    meta: 'Plexiglas negru',
-    image: '/img/products/breloc-gravat-mesaj-personalizat',
-    alt: 'Breloc rotund din plexiglas negru gravat laser cu mesajul „you are INDISPENSABLE” și un personaj cu pancarta „THANK YOU”',
-  },
-]
+const engravedKeychain = {
+  image: '/img/products/breloc-gravat-mesaj-personalizat',
+  alt: 'Breloc rotund din plexiglas negru gravat laser cu mesajul „you are INDISPENSABLE” și un personaj cu pancarta „THANK YOU”',
+  title: 'Breloc gravat cu mesaj',
+  description: 'Mesaj și desen gravate laser, cu inel metalic.',
+  meta: 'Plexiglas negru',
+  position: '50% 45%',
+} as const
 
-const materials: Array<{ title: string; body: React.ReactNode }> = [
+const cardSizes = '(min-width: 1280px) 290px, (min-width: 1024px) 23vw, calc(50vw - 22px)'
+
+// `id`: the choice in the form (engravingMaterials)
+const materials: Array<{ id: string; title: string; body: React.ReactNode }> = [
   {
+    id: 'lemn',
     title: 'Lemn și bambus',
     body: 'Cadouri, obiecte personalizate și elemente decorative.',
   },
   {
+    id: 'sticla',
     title: 'Sticlă și cristal',
     body: 'Un text, o dată sau un logo, pentru cadouri sau branding.',
   },
   {
+    id: 'piele',
     title: 'Piele',
     body: 'Cadouri și obiecte cu inițiale. Pielea naturală sau sintetică se poate și tăia laser.',
   },
   {
+    id: 'plexiglas',
     title: 'Plexiglas și plastic',
     body: (
       <>
@@ -173,51 +174,39 @@ const steps = [
 ]
 
 function GravuraLaserPage() {
+  const [values, setValues] = useRequestValues(engravingDraft)
+  const [naming, setNaming] = useState<ShopProduct | null>(null)
+
   return (
     <>
-      <PageHero
-        crumbs={[
-          { label: 'Servicii', to: '/servicii' },
-          { label: 'Gravură laser' },
-        ]}
+      <ServiceHero
+        crumb="Gravură laser"
         title={
           <>
-            <Highlight>Gravură laser</Highlight> în Craiova pe lemn, sticlă,
-            piele și plexiglas
+            <Highlight>Gravură laser</Highlight> în Craiova pe lemn, sticlă, piele și plexiglas
           </>
         }
+        lead={`până la ${DPI}`}
+        aside={<>de la o singură bucată</>}
         intro={
-          <p>
-            Atelierul LaserCraft din Craiova realizează gravură laser pe lemn și
-            bambus, sticlă și cristal, piele, plexiglas și plastic, de la un
-            singur obiect personalizat până la producție de serie. Gravăm
-            texte, monograme, logo-uri și modele decorative.
-          </p>
+          <>
+            Atelierul LaserCraft din Craiova realizează gravură laser pe lemn și bambus, sticlă și
+            cristal, piele, plexiglas și plastic, de la un singur obiect personalizat până la
+            producție de serie. Gravăm texte, monograme, logo-uri și modele decorative.
+          </>
         }
-        chips={[
-          `Plexiglas ${formatLei(ACRYLIC_PRICE_PER_CM2)}/cm²`,
-          `Până la ${DPI}`,
-        ]}
+        stage={<EngravingStage />}
+        form={<EngravingForm values={values} onValues={setValues} />}
         whatsappMessage={product.orderMessage}
-        media={[
-          {
-            name: '/img/products/breloc-gravat-mesaj-personalizat',
-            alt: 'Breloc rotund din plexiglas negru gravat laser cu mesaj personalizat',
-          },
-          {
-            name: '/img/products/glob-craciun-lemn-nume-nicolas',
-            alt: 'Glob de Crăciun din lemn baițuit, gravat laser cu numele „Nicolas”',
-          },
-        ]}
       />
 
       <Section>
         <SectionHeader
           title="Gravuri realizate în atelierul din Craiova"
           intro={
-            <>
-              Nume, mesaje și desene gravate laser pe plexiglas și lemn. Mai
-              multe proiecte găsiți în{' '}
+            <p>
+              Nume, mesaje și desene gravate laser pe plexiglas și lemn. Mai multe proiecte găsiți
+              în{' '}
               <Link to="/portofoliu" className={textLink}>
                 portofoliul nostru de lucrări
               </Link>{' '}
@@ -226,33 +215,86 @@ function GravuraLaserPage() {
                 globurile de Crăciun cu nume
               </Link>
               .
-            </>
+            </p>
           }
+          className="mb-5! sm:mb-8!"
         />
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {examples.map((example) => (
-            <ModelCard
-              key={example.title}
-              item={example}
-              whatsappMessage={product.whatsappMessage}
-              sizes="(min-width: 1280px) 300px, (min-width: 1024px) 23vw, 50vw"
-            />
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
+          {engravedPieces.map((piece) => (
+            <li key={piece.slug}>
+              <ShopCard
+                product={piece}
+                sizes={cardSizes}
+                // Synchronous, see NameDialog
+                onChooseName={(product) => flushSync(() => setNaming(product))}
+              />
+            </li>
           ))}
-          <IdeaCard
-            title="Aveți o idee de gravură?"
-            text="Trimiteți-ne o poză sau o schiță și vă spunem prețul."
-            whatsappMessage={product.whatsappMessage}
-          />
-        </div>
+          <li>
+            <RequestCard piece={engravedKeychain} sizes={cardSizes} request={product.whatsappMessage} />
+          </li>
+        </ul>
       </Section>
 
-      <Section tone="muted">
-        <SectionHeader title="Cât costă gravura laser" />
-        <div className="grid gap-6 lg:grid-cols-2">
+      <section className="relative overflow-hidden bg-slate-900 py-12 text-white sm:py-16 lg:py-20">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-cutbed" />
+        <Container className="relative grid gap-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16">
           <div>
-            <h3 className="mb-3 text-lg font-semibold text-zinc-900">
-              Gravură pe plexiglas
-            </h3>
+            <SectionHeader
+              dark
+              title={`Detalii fine, cu rezoluție de până la ${DPI}`}
+              intro={
+                <p>
+                  Textele mici, monogramele, logo-urile și modelele decorative sunt redate clar.
+                </p>
+              }
+              className="mb-7! sm:mb-9!"
+            />
+            <DpiScale />
+          </div>
+          <div className="overflow-hidden rounded-2xl">
+            <ResponsiveImage
+              name="/img/products/glob-craciun-lemn-nume-cristina-ren"
+              alt="Detaliu de gravură laser pe lemn baițuit: numele „Cristina” scris caligrafic și un puiuț de ren"
+              sizes="(min-width: 1280px) 690px, (min-width: 1024px) 56vw, 94vw"
+              style={{ objectPosition: '50% 48%' }}
+              className="aspect-[4/3] h-auto w-full object-cover"
+            />
+          </div>
+        </Container>
+      </section>
+
+      <Section>
+        <SectionHeader title="Materiale pe care le gravăm" className="mb-4! sm:mb-6!" />
+        <ul className="border-t border-paper-line">
+          {materials.map((material) => (
+            <li
+              key={material.id}
+              className="grid gap-x-8 gap-y-1.5 border-b border-paper-line py-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] sm:items-center sm:py-6"
+            >
+              <h3 className="font-display text-2xl leading-tight font-bold text-zinc-900 sm:text-3xl">
+                {material.title}
+              </h3>
+              <p className="leading-relaxed text-zinc-600">{material.body}</p>
+              <a
+                href={`#${ENGRAVING_FORM_ID}`}
+                onClick={() => setValues({ material: material.id })}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-amber-800 hover:text-amber-900 sm:justify-self-end"
+              >
+                Cereți ofertă
+                <span className="sr-only">: {material.title}</span>
+                <Icon name="arrowRight" className="h-4 w-4 shrink-0" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="preturi" tone="muted">
+        <SectionHeader title="Cât costă gravura laser" className="mb-5! sm:mb-8!" />
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+          <div>
+            <h3 className="mb-3 text-lg font-semibold text-zinc-900">Gravură pe plexiglas</h3>
             <RateCard
               dark
               label="Preț pe suprafață"
@@ -262,8 +304,18 @@ function GravuraLaserPage() {
                 <>
                   <p>Exemplu: {ACRYLIC_EXAMPLE}</p>
                   <p className="mt-1 text-zinc-400">
-                    Se aplică pieselor din plexiglas la comandă, tăiate sau
-                    gravate, în orice formă.
+                    Se aplică pieselor din plexiglas la comandă, tăiate sau gravate, în orice
+                    formă.
+                  </p>
+                  <p className="mt-1">
+                    <Link
+                      to="/taiere-laser-plexiglas"
+                      hash="calculator"
+                      className={`inline-flex min-h-11 items-center gap-1.5 ${textLinkDark}`}
+                    >
+                      Calculați prețul piesei
+                      <Icon name="arrowRight" className="h-4 w-4" />
+                    </Link>
                   </p>
                 </>
               }
@@ -273,82 +325,31 @@ function GravuraLaserPage() {
             <h3 className="mb-3 text-lg font-semibold text-zinc-900">
               Lemn, sticlă, piele și alte materiale
             </h3>
-            <div className="rounded-2xl border border-paper-line bg-white p-5 sm:p-6">
-              <p className="text-zinc-700">
-                Prețul se stabilește prin ofertă, după material, dimensiuni și
-                cantitate.
-              </p>
-              <p className="mt-4 border-t border-paper-line pt-4 text-sm leading-relaxed text-zinc-600">
-                Pentru casă,{' '}
-                <Link to="/placute-adresa" className={textLink}>
-                  plăcuțele de adresă din plexiglas
-                </Link>{' '}
-                au prețuri fixe pe mărimi standard, de la{' '}
-                {formatLei(PLAQUE_MIN_PRICE)}, cu ambele straturi de plexiglas,
-                tăierea și gravarea textului incluse.
-              </p>
-            </div>
+            <p className="leading-relaxed text-zinc-700">
+              Prețul se stabilește prin ofertă, după material, dimensiuni și cantitate.
+            </p>
+            <p className="mt-4 border-t border-paper-line pt-4 leading-relaxed text-zinc-600">
+              Pentru casă,{' '}
+              <Link to="/placute-adresa" className={textLink}>
+                plăcuțele de adresă din plexiglas
+              </Link>{' '}
+              au prețuri fixe pe mărimi standard, de la {formatLei(PLAQUE_MIN_PRICE)}, cu ambele
+              straturi de plexiglas, tăierea, gravarea textului și distanțierele incluse.
+            </p>
           </div>
         </div>
       </Section>
 
       <Section>
-        <SectionHeader title="Materiale pe care le gravăm" />
-        <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {materials.map((material) => (
-            <li
-              key={material.title}
-              className="rounded-2xl border border-paper-line bg-paper p-4 sm:p-5"
-            >
-              <h3 className="font-semibold text-zinc-900 sm:text-lg">
-                {material.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">
-                {material.body}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section
-        tone="muted"
-        containerClassName="grid items-center lg:grid-cols-2 lg:gap-12"
-      >
         <SectionHeader
-          className="lg:mb-0"
-          title={`Detalii fine, cu rezoluție de până la ${DPI}`}
-          intro="Textele mici, monogramele, logo-urile și modelele decorative sunt redate clar."
+          title="Obiecte gravate personalizate, pentru persoane și firme"
+          className="mb-5! sm:mb-8!"
         />
-        <div
-          className="overflow-hidden rounded-2xl bg-zinc-100"
-          style={{
-            aspectRatio: `${detailImageMeta.width} / ${detailImageMeta.height}`,
-          }}
-        >
-          <ResponsiveImage
-            name={detailImage}
-            alt="Detaliu de gravură laser pe lemn baițuit: numele „Nicolas”, fulgi de nea, un om de zăpadă și o căsuță"
-            sizes="(min-width: 1280px) 616px, (min-width: 1024px) 50vw, 100vw"
-            className="h-full w-full object-cover"
-          />
-        </div>
-      </Section>
-
-      <Section>
-        <SectionHeader title="Obiecte gravate personalizate, pentru persoane și firme" />
-        <div className="grid gap-3 sm:grid-cols-3 sm:gap-5">
+        <div className="grid gap-x-10 border-t border-paper-line lg:grid-cols-3">
           {useCases.map((useCase) => (
-            <div
-              key={useCase.title}
-              className="rounded-2xl border border-paper-line bg-paper p-4 sm:p-5"
-            >
-              <h3 className="font-semibold text-zinc-900 sm:text-lg">
-                {useCase.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">
-                {useCase.body}
-              </p>
+            <div key={useCase.title} className="border-b border-paper-line py-5 sm:py-6">
+              <h3 className="text-lg font-semibold text-zinc-900 sm:text-xl">{useCase.title}</h3>
+              <p className="mt-1.5 leading-relaxed text-zinc-600">{useCase.body}</p>
             </div>
           ))}
         </div>
@@ -365,11 +366,23 @@ function GravuraLaserPage() {
         </p>
       </Section>
 
-      <OrderBlock
+      <OrderTicket
         title="Cum comandați o gravură laser"
+        intro={
+          <>
+            Cel mai simplu,{' '}
+            <a href={`#${ENGRAVING_FORM_ID}`} className={textLinkDark}>
+              din formularul de mai sus
+            </a>
+            : mesajul se scrie singur. Sau{' '}
+            <span className="whitespace-nowrap">scrieți-ne</span> direct, pe WhatsApp ori pe email.
+          </>
+        }
         steps={steps}
+        checklistTitle="Ce urmează"
         whatsappMessage={product.orderMessage}
         emailSubject="Cerere ofertă - gravură laser"
+        brief
       />
 
       <Faq
@@ -430,6 +443,9 @@ function GravuraLaserPage() {
           },
         ]}
       />
+
+      <NameDialog product={naming} onClose={() => setNaming(null)} />
+      <ShopToast />
     </>
   )
 }

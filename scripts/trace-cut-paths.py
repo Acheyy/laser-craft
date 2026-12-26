@@ -27,6 +27,15 @@ import potrace
 ROOT = Path(__file__).resolve().parent.parent
 ORIGINALS = ROOT / "images/originals/products"
 OUT = ROOT / "src/data/cut-paths.gen.json"
+# Only /cadouri-personalizate draws this one, so the home page doesn't load it
+OUT_KEYCHAIN = ROOT / "src/data/cut-paths-breloc.gen.json"
+# The priced pieces drawn to scale on /servicii: the shapes in a file of their
+# own, so they don't hold up the text, and their sizes for the layout
+OUT_PRICED = ROOT / "src/assets/cut-pieces.svg"
+OUT_PRICED_SIZES = ROOT / "src/data/cut-pieces.gen.json"
+# The line drawings beside the photos in the first screen of /portofoliu: one
+# file per photo, in the photo's own frame
+OUT_DRAWINGS = ROOT / "src/assets/contururi"
 FRONTAL = "placuta-adresa-plexiglas-negru-auriu-frontal.jpg"
 CANVAS = 1200
 
@@ -47,12 +56,18 @@ def biggest(mask):
     return (labels == 1 + int(stats[1:, 4].argmax())).astype(np.uint8)
 
 
-# Black acrylic on a light wall
+# Black acrylic on a light wall. The shadow along the left edge is nearly as
+# dark as the acrylic, so the silhouette takes a lower threshold than the
+# cut-outs, whose thin bridges need the higher one.
 def floral_number():
     gray = cv2.cvtColor(load("numar-casa-plexiglas-negru-model-floral.jpg"), cv2.COLOR_BGR2GRAY)
-    mask = (cv2.GaussianBlur(gray, (0, 0), 1.2) < 95).astype(np.uint8)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    return biggest(cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)))
+    gray = cv2.GaussianBlur(gray, (0, 0), 1.2)
+
+    def below(value):
+        mask = cv2.morphologyEx((gray < value).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        return biggest(cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)))
+
+    return below(95) & filled(below(60))
 
 
 # Salmon acrylic on dark slate; the bokeh is outside the box
@@ -135,6 +150,149 @@ def frontal_plaque():
     return mask
 
 
+# White letters on salmon, on dark slate: the silhouette by brightness, the
+# letters by how much less red they are than the layer under them
+def name_keychain():
+    image = load("breloc-nume-plexiglas-doua-straturi.jpg")
+    h, w = image.shape[:2]
+    light, red, _ = (c.astype(int) for c in cv2.split(cv2.cvtColor(image, cv2.COLOR_BGR2LAB)))
+    box = np.s_[int(0.37 * h) : int(0.65 * h), int(0.09 * w) : int(0.88 * w)]
+    piece = np.zeros((h, w), np.uint8)
+    piece[box] = ((light > 150) & (red > 134))[box]
+    piece = biggest(cv2.morphologyEx(piece, cv2.MORPH_OPEN, ellipse(5)))
+    # Close the bright line along the lower edge; the only opening is the ring's
+    piece = cv2.morphologyEx(piece, cv2.MORPH_CLOSE, ellipse(9))
+    solid = filled(piece)
+    ring = solid - piece
+    ring[:, w // 4 :] = 0  # deep shadows under the letters drop out of the mask too
+    hole = biggest(cv2.morphologyEx(ring, cv2.MORPH_OPEN, ellipse(15)))
+    letters = ((red < 153) & (cv2.erode(piece, ellipse(15)) > 0)).astype(np.uint8)
+    letters = cv2.morphologyEx(letters, cv2.MORPH_OPEN, ellipse(13))
+    return filled(biggest(letters)), solid - cv2.morphologyEx(hole, cv2.MORPH_CLOSE, ellipse(31))
+
+
+# --- Pieces drawn to scale (PriceScale in components/PriceHero.tsx) ---
+
+
+def lab(name):
+    return (c.astype(int) for c in cv2.split(cv2.cvtColor(load(name), cv2.COLOR_BGR2LAB)))
+
+
+# Fills holes and drops specks smaller than `limit` pixels
+def tidy(mask, limit):
+    mask = mask.copy()
+    for value in (1, 0):
+        _, labels, stats, _ = cv2.connectedComponentsWithStats((mask == value).astype(np.uint8), connectivity=4)
+        for i in range(1, len(stats)):
+            if stats[i, 4] < limit:
+                mask[labels == i] = 1 - value
+    return mask
+
+
+# The hanging ring, where the ribbon covers part of it
+def ring(mask, center, outer, inner):
+    cv2.circle(mask, center, outer, 1, cv2.FILLED)
+    cv2.circle(mask, center, inner, 0, cv2.FILLED)
+    return mask
+
+
+# Salmon acrylic on dark slate, hanging by one corner
+def hanging_heart():
+    light, red, yellow = lab("ornament-craciun-inima-geometrica-roz.jpg")
+    h, w = light.shape
+    pink = np.zeros((h, w), np.uint8)
+    box = np.s_[int(0.3 * h) : int(0.735 * h), int(0.2 * w) : int(0.8 * w)]
+    pink[box] = ((light > 105) & (red > 145) & (red - yellow > -4))[box]
+    # The left edge is in shadow
+    left = np.s_[int(0.33 * h) : int(0.62 * h), int(0.215 * w) : int(0.25 * w)]
+    pink[left] |= ((light > 70) & (red > 141) & (red - yellow > -8))[left].astype(np.uint8)
+    # The ribbon covers a little of the top edge
+    cv2.ellipse(pink, (742, 800), (98, 62), 14, 238, 300, 1, 17)
+    return tidy(biggest(cv2.morphologyEx(pink, cv2.MORPH_CLOSE, ellipse(7))), 260)
+
+
+# For its line drawing, a clean rim: what sticks out of the silhouette (the
+# ribbon) goes, and the shaded upper left edge is closed
+def drawn_heart():
+    pink = hanging_heart()
+    solid = filled(pink)
+    h, w = solid.shape
+    left = np.s_[:, : int(0.34 * w)]
+    closed = solid.copy()
+    closed[left] = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, ellipse(301))[left]
+    clean = cv2.morphologyEx(closed, cv2.MORPH_OPEN, ellipse(111))
+    tip = np.s_[int(0.68 * h) :, :]
+    clean[tip] = solid[tip]
+    rim = clean - cv2.erode(clean, ellipse(23))
+    return clean & (pink | rim | (1 - solid))
+
+
+# The same, turned upright by the line from its tip to its cleft
+def geometric_heart():
+    pink = hanging_heart()
+    h, w = pink.shape
+    tip, cleft = (642, 1726), (974, 1041)
+    angle = math.degrees(math.atan2(cleft[0] - tip[0], tip[1] - cleft[1]))
+    turn = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1)
+    return cv2.warpAffine(pink * 255, turn, (w, h), flags=cv2.INTER_LINEAR) // 128
+
+
+def red_globe():
+    light, red, _ = lab("glob-craciun-cu-nume-personalizat.jpg")
+    mask = cv2.morphologyEx(((red > 150) & (light > 45)).astype(np.uint8), cv2.MORPH_CLOSE, ellipse(5))
+    mask = biggest(cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)))
+    return ring(tidy(mask, 200), (897, 607), 84, 39)
+
+
+# Light plywood in front of lights of the same hue: the wood is brighter and
+# less saturated, except inside the tree, which is in shadow
+def plywood_globe():
+    name = "glob-craciun-lemn-craiova-brad.jpg"
+    light, _, _ = lab(name)
+    sat = cv2.cvtColor(load(name), cv2.COLOR_BGR2HSV)[..., 1].astype(int)
+    h, w = light.shape
+    y, x = np.mgrid[0:h, 0:w]
+    aside = abs(x - 0.492 * w)
+    tree = (aside < (y - 0.4 * h) * 0.62) & (y > 0.4 * h) & (y < 0.735 * h) & (aside < 0.155 * w)
+    wood = np.where(tree, light > 95, (light > 150) & (sat < 130))
+    mask = np.zeros((h, w), np.uint8)
+    box = np.s_[int(0.25 * h) : int(0.77 * h), int(0.17 * w) : int(0.8 * w)]
+    mask[box] = wood[box]
+    mask = biggest(cv2.morphologyEx(mask, cv2.MORPH_CLOSE, ellipse(5)))
+    return ring(tidy(mask, 260), (876, 706), 88, 48)
+
+
+# One path per piece, `unit` drawing units to the centimetre, as large as fits
+# in its published size with the proportions of the photo: a globe's 9 × 9 cm
+# includes its ring. `smooth`: blur in photo pixels before tracing.
+def to_scale(mask, width, height, unit=40, smooth=5.0, turdsize=14):
+    y, x = np.nonzero(mask)
+    crop = mask[y.min() : y.max() + 1, x.min() : x.max() + 1]
+    scale = min(width / crop.shape[1], height / crop.shape[0])
+    cm = [round(side * scale, 1) for side in (crop.shape[1], crop.shape[0])]
+    size = tuple(round(side * unit) for side in cm)
+    # Traced at twice the size, on a margin
+    crop = cv2.GaussianBlur(np.pad(crop.astype(np.float32), 24, mode="edge"), (0, 0), smooth)[24:-24, 24:-24]
+    big = np.pad(cv2.resize(crop, (size[0] * 2, size[1] * 2), interpolation=cv2.INTER_LINEAR), 8)
+    traced = potrace.Bitmap(~(big > 0.5)).trace(turdsize=turdsize * 4, alphamax=1.15, opttolerance=0.8)
+    at = lambda point: ((point.x - 8) / 2, (point.y - 8) / 2)
+    paths = []
+    for curve in traced:
+        commands = [("M", [at(curve.start_point)])]
+        for part in curve.segments:
+            if part.is_corner:
+                commands += [("L", [at(part.c)]), ("L", [at(part.end_point)])]
+            else:
+                commands.append(("C", [at(part.c1), at(part.c2), at(part.end_point)]))
+        paths.append(relative_path(commands))
+    return {"cm": cm, "width": size[0], "height": size[1], "d": "".join(paths)}
+
+
+def filled(mask):
+    outlines, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    return cv2.drawContours(np.zeros_like(mask), outlines, -1, 1, cv2.FILLED)
+
+
 def contours(mask, min_area):
     h, w = mask.shape
     smooth = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 2.2) > 0.5
@@ -207,6 +365,54 @@ if __name__ == "__main__":
         "love": contours(love_cats(), 150),
     }
     OUT.write_text(json.dumps(pieces, indent=1) + "\n")
-    for name, piece in pieces.items():
+    letters, piece = (contours(mask, 400) for mask in name_keychain())
+    keychain = {
+        "height": piece["height"],
+        "paths": letters["paths"] + piece["paths"],
+        "lengths": letters["lengths"] + piece["lengths"],
+    }
+    OUT_KEYCHAIN.write_text(json.dumps(keychain, indent=1) + "\n")
+    plaque = frontal_plaque()
+    # At this size the thin line between number and street is drawn straight
+    y, x = np.nonzero(plaque)
+    top, left, h, w = y.min(), x.min(), np.ptp(y), np.ptp(x)
+    band = np.s_[top + int(0.6 * h) : top + int(0.69 * h), left + int(0.02 * w) : left + int(0.98 * w)]
+    line = np.argwhere(plaque[band] == 0)
+    plaque[band] = 1
+    y, x = line.mean(0)[0] + top + int(0.6 * h), line[:, 1] + left + int(0.02 * w)
+    plaque[round(y) - 5 : round(y) + 5, x.min() : x.max()] = 0
+    priced = {
+        "placuta": to_scale(plaque, 30, 20, unit=16, smooth=6.0),
+        "love": to_scale(love_cats(), 14, 6),
+        "inima": to_scale(geometric_heart(), 6, 5, smooth=4.0),
+        "glob": to_scale(red_globe(), 9, 9, smooth=4.0),
+        "globLemn": to_scale(plywood_globe(), 9, 9, smooth=3.0),
+    }
+    symbols = "\n".join(
+        f'<symbol id="{name}" viewBox="0 0 {piece["width"]} {piece["height"]}" overflow="visible">'
+        f'<path pathLength="1" fill-rule="evenodd" d="{piece["d"]}"/></symbol>'
+        for name, piece in priced.items()
+    )
+    OUT_PRICED.write_text(f'<svg xmlns="http://www.w3.org/2000/svg">\n{symbols}\n</svg>\n')
+    sizes = {name: {k: piece[k] for k in ("cm", "width", "height")} for name, piece in priced.items()}
+    OUT_PRICED_SIZES.write_text(json.dumps(sizes, indent=1) + "\n")
+    OUT_DRAWINGS.mkdir(exist_ok=True)
+    drawings = {
+        "numar": pieces["numar"],
+        "breloc": keychain,
+        "placuta": pieces["placuta"],
+        "love": pieces["love"],
+        "inima": contours(drawn_heart(), 150),
+        "glob": contours(red_globe(), 100),
+    }
+    for name, piece in drawings.items():
+        (OUT_DRAWINGS / f"{name}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {CANVAS} {piece["height"]}" '
+            f'width="{CANVAS}" height="{piece["height"]}" fill="none" stroke="#f59e0b" '
+            f'stroke-width="7" stroke-linejoin="round"><path d="{"".join(piece["paths"])}"/></svg>\n'
+        )
+    for name, piece in priced.items():
+        print(f"{name}: {piece['cm']} cm, {len(piece['d'])} bytes")
+    for name, piece in {**pieces, "breloc": keychain}.items():
         size = sum(len(d) for d in piece["paths"])
         print(f"{name}: {len(piece['paths'])} contours, {size} bytes")

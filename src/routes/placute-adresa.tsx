@@ -1,28 +1,32 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { OrderBlock } from '~/components/Contact'
+import { useState } from 'react'
 import { Faq } from '~/components/Faq'
-import { Icon, WhatsAppIcon } from '~/components/Icon'
-import { Highlight, PageHero } from '~/components/PageHero'
-import { IdeaCard, ModelCard, type ModelItem } from '~/components/ProductCards'
-import type { ImageName } from '~/components/ResponsiveImage'
+import { useAnchorChoice } from '~/components/FormFields'
+import { Icon } from '~/components/Icon'
+import { OrderTicket } from '~/components/OrderTicket'
+import { Highlight } from '~/components/PageHero'
+import { PlaqueGallery } from '~/components/PlaqueGallery'
+import { PlaqueForm, PlaqueStage } from '~/components/PlaqueOrder'
+import { PlaqueSizes } from '~/components/PlaqueSizes'
+import { ResponsiveImage, type ImageName } from '~/components/ResponsiveImage'
+import { ServiceHero } from '~/components/ServiceHero'
 import { Testimonials } from '~/components/Testimonials'
+import { Container, Section, SectionHeader, textLink, textLinkDark } from '~/components/ui'
 import {
-  CheckList,
-  Section,
-  SectionHeader,
-  buttonClass,
-  textLink,
-} from '~/components/ui'
-import {
-  PLAQUE_MIN_PRICE,
   PRECISION,
   URGENT,
   formatLei,
-  plaquePricing,
-  whatsappHref,
 } from '~/data/business'
 import images from '~/data/images.gen.json'
 import { getProduct } from '~/data/products'
+import {
+  ORDER_STAGE_ID,
+  plaqueAnchor,
+  plaqueDraft,
+  plaqueModelAnchor,
+  plaqueModels,
+  plaqueSizes,
+} from '~/utils/plaque-order'
 import {
   BUSINESS_ID,
   SITE_URL,
@@ -34,10 +38,9 @@ import {
 
 const product = getProduct('/placute-adresa')
 
-const sortedPricing = [...plaquePricing].sort((a, b) => a.price - b.price)
-const cheapest = sortedPricing[0]
-const priciest = sortedPricing[sortedPricing.length - 1]
-const standardSizes = sortedPricing.map((item) => item.size)
+const cheapest = plaqueSizes[0]
+const priciest = plaqueSizes[plaqueSizes.length - 1]
+const standardSizes = plaqueSizes.map((item) => item.size)
 
 const productImages: ImageName[] = [
   '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
@@ -70,19 +73,19 @@ export const Route = createFileRoute('/placute-adresa')({
           absoluteUrl(`${name}-${images[name].width}.webp`),
         ),
         description:
-          'Plăcuță de adresă personalizată din plexiglas, construită pe 2 straturi (fundal + litere/cifre aplicate), tăiată și gravată laser în atelierul LaserCraft din Craiova.',
+          'Plăcuță de adresă personalizată din plexiglas, construită pe 2 straturi: textul este decupat laser în placa din față, iar prin decupaje se vede stratul din spate, de altă culoare. Realizată în atelierul LaserCraft din Craiova, cu distanțierele de montaj incluse.',
         brand: { '@type': 'Brand', name: 'LaserCraft' },
         offers: {
           '@type': 'AggregateOffer',
           lowPrice: cheapest.price,
           highPrice: priciest.price,
           priceCurrency: 'RON',
-          offerCount: plaquePricing.length,
+          offerCount: plaqueSizes.length,
           // Google's list of availability values has no MadeToOrder; in its
           // terms InStock means "accepting orders and can fulfil them".
           availability: 'https://schema.org/InStock',
           seller: { '@id': BUSINESS_ID },
-          offers: sortedPricing.map((item) => ({
+          offers: plaqueSizes.map((item) => ({
             '@type': 'Offer',
             name: `Plăcuță de adresă din plexiglas ${item.size}`,
             price: item.price,
@@ -95,61 +98,6 @@ export const Route = createFileRoute('/placute-adresa')({
   }),
 })
 
-// Ordered so every desktop row of 3 ends level: the two squares beside the
-// tall floral number, then the two 4:3 photos beside the idea tile. On phones
-// the floral number moves down next to the idea tile (phoneLast), so the
-// 2-column pairs match as well: 1:1, 4:3, then 3:4 + idea.
-const models: Array<ModelItem & { orderable: boolean; phoneLast?: boolean }> = [
-  {
-    image: '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
-    alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii volumetrice, prinsă cu distanțiere din inox',
-    title: 'Litere și cifre aurii volumetrice',
-    description:
-      'Numele străzii și numărul casei aplicate în auriu, montaj cu distanțiere din inox.',
-    meta: 'Plexiglas negru + auriu',
-    orderable: true,
-  },
-  {
-    image: '/img/products/placuta-adresa-plexiglas-negru-auriu-2',
-    alt: 'Plăcuță de adresă orizontală din plexiglas negru lucios cu cifre aurii și distanțiere aurii',
-    title: 'Format orizontal, negru lucios',
-    description: 'Numărul casei în cifre aurii, cu distanțiere aurii asortate.',
-    meta: 'Plexiglas negru lucios + auriu',
-    orderable: true,
-  },
-  {
-    image: '/img/products/numar-casa-plexiglas-negru-model-floral',
-    alt: 'Număr de casă 32 din plexiglas negru, cu cifre decupate și model floral tăiat laser',
-    title: 'Număr de casă cu model floral',
-    description:
-      'Cifrele casei decupate într-o bandă de plexiglas, cu model floral tăiat laser.',
-    meta: 'Plexiglas negru',
-    orderable: true,
-    phoneLast: true,
-    // Portrait photo in a row of two square ones; the square crop keeps the
-    // whole plate.
-    frame: 'square',
-  },
-  {
-    image: '/img/products/placuta-adresa-plexiglas-negru-auriu-3',
-    alt: 'Plăcuță de adresă din plexiglas negru lucios cu pictogramă de casă și text auriu',
-    title: 'Pictogramă de casă și text auriu',
-    description: 'Numele străzii și numărul în auriu, montaj cu distanțiere.',
-    meta: 'Plexiglas negru lucios + auriu',
-    orderable: true,
-  },
-  {
-    image: '/img/products/placuta-adresa-metal-decupat',
-    alt: 'Plăcuță de adresă din oțel vopsit negru mat, decupată laser, cu siluetă de casă și text personalizat',
-    title: 'Plăcuță din metal decupată laser',
-    description:
-      'Proiect unicat din portofoliu, cu pictograma casei și textul decupate laser; nu face parte din oferta standard.',
-    meta: 'Oțel vopsit mat',
-    // A one-off project, not an orderable product
-    orderable: false,
-  },
-]
-
 // What to send for a quote: not sequential, so a checklist rather than steps.
 const orderChecklist = [
   'Mărimea (standard sau la comandă) și numărul de bucăți',
@@ -157,6 +105,17 @@ const orderChecklist = [
   'Textul exact de pe plăcuță și, dacă există, logo-ul',
   'Fișierele de design, dacă există',
   `Termenul dorit (${URGENT}, la nevoie)`,
+]
+
+const layers = [
+  {
+    label: 'Placa din față',
+    text: 'Tăiată laser la dimensiunea aleasă, cu numărul casei, numele străzii și eventualele simboluri decupate în ea (în portofoliu, negru lucios).',
+  },
+  {
+    label: 'Stratul din spate',
+    text: 'Plexiglas de altă culoare, care se vede prin decupaje și dă textului adâncime (în portofoliu, auriu).',
+  },
 ]
 
 // Price-free anchors: the per-cm² rate lives on /taiere-laser-plexiglas only.
@@ -178,140 +137,95 @@ const relatedServices = [
   },
 ] as const
 
+// A close-up of the plaque with the house, on the photo's own black, so the
+// acrylic runs on into the page.
+function PlaqueLayers() {
+  return (
+    <section className="overflow-clip bg-[#111110] text-white">
+      <Container className="grid items-center lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6">
+        <div className="plaque-closeup -mx-4 sm:-mx-6 lg:-ml-8 lg:mr-0">
+          <ResponsiveImage
+            name="/img/products/placuta-adresa-plexiglas-detaliu-straturi"
+            alt="Detaliu dintr-o plăcuță de adresă: pictograma unei case, din plexiglas auriu și plexiglas negru lucios, pe două straturi"
+            sizes="(min-width: 1280px) 720px, (min-width: 1024px) 58vw, 100vw"
+            className="aspect-[4/3] h-auto w-full object-cover object-left lg:aspect-[5/3]"
+          />
+        </div>
+        <div className="relative pt-2 pb-12 sm:pb-16 lg:py-20">
+          <h2 className="text-2xl font-bold text-balance sm:text-3xl lg:text-4xl lg:leading-[1.12]">
+            Construcția pe 2 straturi
+          </h2>
+          <ol className="mt-6 divide-y divide-white/15 border-y border-white/15">
+            {layers.map((layer, index) => (
+              <li key={layer.label} className="flex gap-4 py-4">
+                <span
+                  aria-hidden="true"
+                  className="w-6 shrink-0 font-display text-3xl leading-none font-bold text-amber-400"
+                >
+                  {index + 1}
+                </span>
+                <div>
+                  <h3 className="font-semibold sm:text-lg">{layer.label}</h3>
+                  <p className="mt-1 leading-relaxed text-zinc-300">{layer.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-5 leading-relaxed text-zinc-300">
+            Tăiem plexiglas transparent, colorat sau oglindă, cu margini lustruite și toleranțe
+            de {PRECISION}, așa că și cifrele fine au contururi precise.
+          </p>
+        </div>
+      </Container>
+    </section>
+  )
+}
+
 function PlacuteAdresaPage() {
+  const [model, setModel] = useState(() => plaqueDraft.model)
+  const [size, setSize] = useState(() => plaqueDraft.size)
+  useAnchorChoice(plaqueSizes, plaqueAnchor, setSize)
+  useAnchorChoice(plaqueModels, plaqueModelAnchor, setModel)
+
   return (
     <>
-      <PageHero
-        crumbs={[
-          { label: 'Servicii', to: '/servicii' },
-          { label: 'Plăcuțe de adresă' },
-        ]}
+      <ServiceHero
+        crumb="Plăcuțe de adresă"
         title={
           <>
-            Plăcuțe de adresă din plexiglas,{' '}
-            <Highlight>personalizate</Highlight> în Craiova
+            Plăcuțe de adresă din plexiglas, <Highlight>personalizate</Highlight> în Craiova
+          </>
+        }
+        lead={`de la ${formatLei(cheapest.price)}`}
+        aside={
+          <>
+            {plaqueSizes.length} mărimi
+            <span className="max-[359px]:hidden">, livrare în toată România</span>
           </>
         }
         intro={
-          <p>
-            Plăcuțe de adresă din plexiglas pe 2 straturi, tăiate și gravate
-            laser în atelierul nostru din Craiova, cu numărul casei, numele
-            străzii și, la cerere, un simbol grafic. Realizăm și numere de casă
-            decupate laser.
-          </p>
+          <>
+            Plăcuțe de adresă din plexiglas pe 2 straturi, tăiate și gravate laser în atelierul
+            nostru din Craiova, cu numărul casei, numele străzii și, la cerere, un simbol grafic.
+            Realizăm și numere de casă decupate laser.
+          </>
         }
-        chips={[
-          `${plaquePricing.length} mărimi · de la ${formatLei(PLAQUE_MIN_PRICE)}`,
-          'Livrare prin curier în toată România',
-        ]}
+        stage={<PlaqueStage model={model} onModel={setModel} />}
+        form={<PlaqueForm model={model} size={size} onSize={setSize} />}
         whatsappMessage={product.orderMessage}
-        // The three plaques; the floral house number stays in the gallery.
-        media={models
-          .filter((model) => productImages.includes(model.image))
-          .map((model) => ({ name: model.image, alt: model.alt }))}
       />
 
       <Section id="preturi">
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-12">
-          <div>
-            <SectionHeader title="Prețuri plăcuțe de adresă" />
-            <div className="overflow-hidden rounded-2xl border border-paper-line">
-              <table className="w-full text-left">
-                <caption className="sr-only">
-                  Prețuri plăcuțe de adresă din plexiglas pe 2 straturi
-                </caption>
-                <thead className="bg-paper text-xs font-semibold uppercase tracking-wider text-zinc-600">
-                  <tr>
-                    <th scope="col" className="px-5 py-3">
-                      Dimensiune
-                    </th>
-                    <th scope="col" className="px-5 py-3 text-right">
-                      Preț
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-paper-line">
-                  {sortedPricing.map((item) => (
-                    <tr key={item.size}>
-                      <th
-                        scope="row"
-                        className="px-5 py-3.5 font-semibold text-zinc-900 whitespace-nowrap"
-                      >
-                        {item.size}
-                      </th>
-                      <td className="px-5 py-3.5 text-right text-lg font-bold text-zinc-900 whitespace-nowrap">
-                        {formatLei(item.price)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {/* The sticky bar can't carry the size: this message starts with
-                it, so the visitor only has to type it. */}
-            <a
-              href={whatsappHref(`${product.whatsappMessage} Mărimea dorită: `)}
-              target="_blank"
-              rel="noopener"
-              data-placement="price-table"
-              className={buttonClass('primary', 'md', 'mt-4 w-full sm:w-auto')}
-            >
-              <WhatsAppIcon className="w-5 h-5 shrink-0" />
-              Comandați pe WhatsApp
-            </a>
-          </div>
-
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 sm:p-6">
-            <h3 className="text-lg font-bold text-zinc-900">
-              Ce include prețul
-            </h3>
-            <CheckList
-              className="mt-3"
-              items={[
-                'Ambele straturi de plexiglas',
-                'Tăierea laser',
-                'Gravarea textului',
-              ]}
-            />
-
-            <h3 className="mt-6 flex items-center gap-2 text-lg font-bold text-zinc-900">
-              <Icon name="layers" className="w-5 h-5 text-amber-600" />
-              Construcția pe 2 straturi
-            </h3>
-            <ol className="mt-3 space-y-3 text-sm leading-relaxed text-zinc-600">
-              {[
-                {
-                  label: 'Fundalul',
-                  text: 'placa de bază, tăiată laser la dimensiunea aleasă, care dă culoarea de fond (în portofoliu, negru lucios).',
-                },
-                {
-                  label: 'Literele și cifrele',
-                  text: 'numărul casei, numele străzii și eventualele simboluri, din plexiglas de altă culoare, aplicate pe fundal pentru un efect volumetric.',
-                },
-              ].map((layer, index) => (
-                <li key={layer.label} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex w-7 h-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-800"
-                  >
-                    {index + 1}
-                  </span>
-                  <p>
-                    <strong className="font-semibold text-zinc-900">
-                      {layer.label}:
-                    </strong>{' '}
-                    {layer.text}
-                  </p>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-              Tăiem plexiglas transparent, colorat sau oglindă, cu margini
-              lustruite și toleranțe de {PRECISION}, așa că și cifrele fine au
-              contururi precise.
+        <SectionHeader
+          title="Prețuri plăcuțe de adresă"
+          intro={
+            <p>
+              {plaqueSizes.length} mărimi standard, la preț fix. Prețul include ambele straturi de
+              plexiglas, tăierea laser, gravarea textului și distanțierele de montaj.
             </p>
-          </div>
-        </div>
+          }
+        />
+        <PlaqueSizes size={size} onSize={setSize} />
       </Section>
 
       <Section tone="muted">
@@ -328,49 +242,27 @@ function PlacuteAdresaPage() {
             </p>
           }
         />
-        {/* Each row stretches to its tallest card and ModelCard pins its link
-            to the bottom, so the CTAs line up across a row. */}
-        <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-          {models.map(({ orderable, phoneLast, ...model }) => (
-            <li
-              key={model.image}
-              className={phoneLast ? 'max-lg:order-1' : undefined}
-            >
-              <ModelCard
-                item={model}
-                whatsappMessage={
-                  orderable ? product.whatsappMessage : undefined
-                }
-              />
-            </li>
-          ))}
-          {/* 6th cell: completes the last row of the 2- and 3-column grids. */}
-          <li className="max-lg:order-1">
-            <IdeaCard
-              text="Trimiteți-ne o poză sau fișierul de design."
-              whatsappMessage={product.whatsappMessage}
-              className="h-full"
-            />
-          </li>
-        </ul>
+        <PlaqueGallery model={model} onModel={setModel} />
       </Section>
 
+      <PlaqueLayers />
+
       <Section>
-        <div className="grid lg:grid-cols-2 lg:items-center lg:gap-12">
-          <SectionHeader
-            title="Dimensiuni la comandă, logo sau design personalizat"
-            intro={
-              <p>
-                Dacă formatele standard nu vi se potrivesc, realizăm plăcuțe de
-                adresă în orice formă, cu dimensiuni la comandă, cu logo sau cu
-                designul dumneavoastră. Prețul lor îl stabilim prin ofertă
-                gratuită.
-              </p>
-            }
-          />
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 sm:p-6">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <SectionHeader
+              title="Dimensiuni la comandă, logo sau design personalizat"
+              className="mb-4! sm:mb-5!"
+            />
+            <p className="leading-relaxed text-zinc-600 sm:text-lg">
+              Dacă formatele standard nu vi se potrivesc, realizăm plăcuțe de adresă în orice
+              formă, cu dimensiuni la comandă, cu logo sau cu designul dumneavoastră. Prețul lor îl
+              stabilim prin ofertă gratuită.
+            </p>
+          </div>
+          <div>
             <h3 className="text-lg font-bold text-zinc-900">Servicii înrudite</h3>
-            <ul className="mt-1 divide-y divide-paper-line">
+            <ul className="mt-2 divide-y divide-paper-line border-y border-paper-line">
               {relatedServices.map((item) => (
                 <li key={item.to}>
                   <Link
@@ -397,11 +289,20 @@ function PlacuteAdresaPage() {
 
       <Testimonials to="/placute-adresa" />
 
-      <OrderBlock
+      <OrderTicket
         title="Cum comandați o plăcuță de adresă"
-        intro="Scrieți-ne pe WhatsApp sau pe email cu aceste detalii:"
+        intro={
+          <>
+            Cel mai simplu,{' '}
+            <a href={`#${ORDER_STAGE_ID}`} className={textLinkDark}>
+              din formularul de mai sus
+            </a>
+            : mesajul se scrie singur. Sau{' '}
+            <span className="whitespace-nowrap">scrieți-ne</span> direct, pe WhatsApp ori pe email.
+          </>
+        }
         checklist={orderChecklist}
-        checklistTitle={null}
+        checklistTitle="Ce ne trimiteți"
         whatsappMessage={product.orderMessage}
         emailSubject="Cerere ofertă - plăcuță de adresă"
       />
@@ -411,7 +312,7 @@ function PlacuteAdresaPage() {
         items={[
           {
             question: 'Cât costă o plăcuță de adresă din plexiglas?',
-            answer: `Formatele standard costă între ${formatLei(cheapest.price)} (${cheapest.size}) și ${formatLei(priciest.price)} (${priciest.size}). Prețul include ambele straturi de plexiglas, tăierea și gravarea textului.`,
+            answer: `Formatele standard costă între ${formatLei(cheapest.price)} (${cheapest.size}) și ${formatLei(priciest.price)} (${priciest.size}). Prețul include ambele straturi de plexiglas, tăierea, gravarea textului și distanțierele de montaj.`,
           },
           {
             question: 'Ce dimensiuni sunt disponibile?',
@@ -438,7 +339,7 @@ function PlacuteAdresaPage() {
           {
             question: 'Ce culori de plexiglas pot alege?',
             answer:
-              'Prelucrăm plexiglas transparent, colorat sau oglindă. Modelele din portofoliu combină fundalul negru lucios cu litere și cifre aurii; pentru o altă combinație, menționați-o când ne scrieți.',
+              'Prelucrăm plexiglas transparent, colorat sau oglindă. Modelele din portofoliu combină plexiglas negru lucios cu plexiglas auriu; pentru o altă combinație, menționați-o când ne scrieți.',
           },
           {
             question: 'Oferiți reduceri pentru mai multe plăcuțe?',

@@ -1,19 +1,22 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Link } from '@tanstack/react-router'
-import { OrderBlock } from '~/components/Contact'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { Faq } from '~/components/Faq'
+import { useRequestValues } from '~/components/FormFields'
 import { Icon } from '~/components/Icon'
-import { Highlight, PageHero, type HeroImage } from '~/components/PageHero'
-import {
-  ResponsiveImage,
-  type ImageName,
-} from '~/components/ResponsiveImage'
+import { LETTERS_FORM_ID, LetterScale, LettersForm, letterHeights } from '~/components/LettersRequest'
+import { MaterialSlabs } from '~/components/MaterialSlabs'
+import { OrderTicket } from '~/components/OrderTicket'
+import { Highlight } from '~/components/PageHero'
+import { ResponsiveImage, type ImageName } from '~/components/ResponsiveImage'
+import { ServiceHero } from '~/components/ServiceHero'
 import {
   CheckList,
+  Container,
   RateCard,
   Section,
   SectionHeader,
+  buttonClass,
   textLink,
+  textLinkDark,
 } from '~/components/ui'
 import {
   ACRYLIC_EXAMPLE,
@@ -27,6 +30,7 @@ import {
 } from '~/data/business'
 import images from '~/data/images.gen.json'
 import { getProduct } from '~/data/products'
+import { formatMeasure, lettersDraft, parseCm } from '~/utils/service-requests'
 import {
   BUSINESS_ID,
   SERVICE_AREA,
@@ -49,17 +53,6 @@ const roselleAlts = [
   'Panouri arcuite cu litere volumetrice din plexiglas alb „Nuntă de probă” și „Roselle”, lângă un aranjament floral',
   'Litere 3D din plexiglas alb „Nuntă de probă” tăiate laser, montate pe panou crem, cu flori albe în prim-plan',
 ]
-
-// Every photo appears once: the hero shows the first Roselle photo and a
-// coloured-letter piece, the case study below shows the second Roselle photo.
-const heroMedia: HeroImage[] = [
-  { name: roselleImages[0], alt: roselleAlts[0] },
-  {
-    name: '/img/products/decor-love-pisici-plexiglas-roz',
-    alt: 'Decor „LOVE” din plexiglas roz tăiat laser, cu siluete de pisici integrate în litere',
-  },
-]
-const caseStudyImage = roselleImages[1]
 
 const largestVariantUrl = (name: ImageName) =>
   absoluteUrl(`${name}-${images[name].width}.webp`)
@@ -115,19 +108,6 @@ const useCases = [
     title: 'Litere și forme din lemn sau MDF',
     description:
       'Pentru un aspect natural, litere și forme decorative din lemn masiv, placaj sau MDF.',
-  },
-]
-
-const materials = [
-  {
-    name: 'Plexiglas',
-    detail: 'transparent, colorat sau oglindă, până la 25\u00a0mm',
-  },
-  { name: 'Lemn masiv', detail: 'grosimi de până la 15\u00a0mm' },
-  { name: 'Placaj și MDF', detail: 'grosimi de până la 20\u00a0mm' },
-  {
-    name: 'Finisaj',
-    detail: `margini curate și lustruite, precizie ${PRECISION}`,
   },
 ]
 
@@ -213,43 +193,92 @@ const faqItems = [
 ]
 
 function LitereVolumetricePage() {
+  const [values, setValues] = useRequestValues(lettersDraft)
+  const height = parseCm(values.height)
+
   return (
     <>
-      <PageHero
-        crumbs={[
-          { label: 'Servicii', to: '/servicii' },
-          { label: 'Litere volumetrice' },
-        ]}
+      <ServiceHero
+        crumb="Litere volumetrice"
         title={
           <>
-            <Highlight>Litere volumetrice</Highlight> din plexiglas pentru
-            evenimente și firme, în Craiova
+            <Highlight>Litere volumetrice</Highlight> din plexiglas pentru evenimente și firme, în
+            Craiova
           </>
         }
+        lead={`${PRICE_PER_CM2}/cm²`}
+        aside={<>reper pentru plexiglas</>}
         intro={
-          <p>
-            Realizăm litere volumetrice din plexiglas (acril) în atelierul
-            nostru de tăiere laser din Craiova: nume și inscripții pentru
-            nuntă, decor de eveniment și litere 3D pentru firme, cu margini
-            curate și lustruite.
-          </p>
+          <>
+            Realizăm litere volumetrice din plexiglas (acril) în atelierul nostru de tăiere laser
+            din Craiova: nume și inscripții pentru nuntă, decor de eveniment și litere 3D pentru
+            firme, cu margini curate și lustruite.
+          </>
         }
-        chips={[`Plexiglas ${PRICE_PER_CM2}/cm²`, 'Lemn sau plexiglas']}
+        stage={
+          <div className="laser-bed relative p-2 max-lg:max-w-[calc(55svh*16/10+1.5rem)] sm:p-3 lg:p-4">
+            <ResponsiveImage
+              name={roselleImages[1]}
+              alt={roselleAlts[1]}
+              sizes="(min-width: 1280px) 650px, (min-width: 1024px) calc(100vw - 560px), (min-width: 640px) calc(100vw - 72px), 92vw"
+              priority
+              style={{ objectPosition: '0% 60%' }}
+              className="aspect-[16/10] h-auto w-full rounded-lg object-cover"
+            />
+          </div>
+        }
+        form={<LettersForm values={values} onValues={setValues} />}
         whatsappMessage={product.orderMessage}
-        media={heroMedia}
       />
 
+      <Section>
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-14">
+          <LetterScale height={values.height} />
+          <div>
+            <SectionHeader
+              title="Cât de mari să fie literele"
+              intro={
+                <p>
+                  Alegeți o înălțime și vedeți cum arată lângă un om. Pentru altă înălțime,
+                  scrieți-o în formular.
+                </p>
+              }
+              className="mb-5! sm:mb-6!"
+            />
+            <div role="group" aria-label="Înălțimea literelor" className="flex flex-wrap gap-2">
+              {letterHeights.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={item === height}
+                  onClick={() => setValues({ height: String(item) })}
+                  className="height-pick inline-flex min-h-11 items-center rounded-full border border-field-line bg-white px-4 text-[15px] font-semibold text-zinc-900 transition-colors hover:border-zinc-600 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white"
+                >
+                  {item}&nbsp;cm
+                </button>
+              ))}
+            </div>
+            <a
+              href={`#${LETTERS_FORM_ID}`}
+              className={buttonClass('primary', 'md', 'mt-5 w-full sm:w-auto')}
+            >
+              Cereți ofertă
+              {height && <> pentru {formatMeasure(height)}&nbsp;cm</>}
+            </a>
+          </div>
+        </div>
+      </Section>
+
       <Section tone="muted">
-        <div className="grid gap-6 sm:gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div className="grid gap-7 lg:grid-cols-2 lg:items-center lg:gap-16">
           <SectionHeader
             eyebrow="Studiu de caz"
             title="Decor de eveniment pentru locația Roselle"
             intro={
               <p>
-                Pentru un eveniment la locația Roselle am tăiat din plexiglas
-                alb inscripțiile „Nuntă de probă” și „Roselle”, montate
-                volumetric pe panouri arcuite, în relief față de fundalul crem.
-                Mai multe lucrări găsiți în{' '}
+                Pentru un eveniment la locația Roselle am tăiat din plexiglas alb inscripțiile
+                „Nuntă de probă” și „Roselle”, montate volumetric pe panouri arcuite, în relief
+                față de fundalul crem. Mai multe lucrări găsiți în{' '}
                 <Link to="/portofoliu" className={textLink}>
                   portofoliul nostru de proiecte laser
                 </Link>
@@ -258,17 +287,12 @@ function LitereVolumetricePage() {
             }
             className="mb-0!"
           />
-          <div
-            className="overflow-hidden rounded-2xl bg-zinc-100"
-            style={{
-              aspectRatio: `${images[caseStudyImage].width} / ${images[caseStudyImage].height}`,
-            }}
-          >
+          <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl lg:max-w-lg">
             <ResponsiveImage
-              name={caseStudyImage}
-              alt={roselleAlts[1]}
-              sizes="(min-width: 1280px) 584px, (min-width: 1024px) 50vw, 100vw"
-              className="h-full w-full object-cover"
+              name={roselleImages[0]}
+              alt={roselleAlts[0]}
+              sizes="(min-width: 1024px) 512px, (min-width: 640px) 448px, 94vw"
+              className="aspect-[4/5] h-auto w-full object-cover object-top"
             />
           </div>
         </div>
@@ -279,66 +303,63 @@ function LitereVolumetricePage() {
           title="Ce litere volumetrice putem realiza"
           intro={
             <p>
-              Literele din plexiglas pot fi tăiate laser în orice formă, după
-              designul dumneavoastră, de la o singură piesă la producție de
-              serie.
+              Literele din plexiglas pot fi tăiate laser în orice formă, după designul
+              dumneavoastră, de la o singură piesă la producție de serie.
             </p>
           }
+          className="mb-5! sm:mb-8!"
         />
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <ul className="grid gap-x-12 border-t border-paper-line lg:grid-cols-2">
           {useCases.map((item) => (
-            <div
-              key={item.title}
-              className="rounded-2xl border border-paper-line bg-paper p-4 sm:p-5"
-            >
-              <h3 className="font-semibold leading-snug text-zinc-900">
+            <li key={item.title} className="border-b border-paper-line py-5 sm:py-6">
+              <h3 className="font-display text-xl leading-tight font-bold text-zinc-900 sm:text-2xl">
                 {item.title}
               </h3>
-              <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-                {item.description}
-              </p>
-            </div>
+              <p className="mt-1.5 leading-relaxed text-zinc-600">{item.description}</p>
+            </li>
           ))}
-        </div>
-
-        <h3 className="mt-10 text-lg font-semibold text-zinc-900">
-          Materiale și finisaje
-        </h3>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {materials.map((material) => (
-            <div
-              key={material.name}
-              className="rounded-2xl border border-paper-line bg-paper p-4 sm:p-5"
-            >
-              <dt className="font-semibold text-zinc-900">{material.name}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-zinc-600">
-                {material.detail}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-6 max-w-3xl leading-relaxed text-zinc-600">
-          Detalii tehnice găsiți pe pagina despre{' '}
-          <Link to="/taiere-laser-plexiglas" className={textLink}>
-            tăierea laser a plexiglasului
-          </Link>
-          . Un logo sau un text fin se poate completa cu{' '}
-          <Link to="/gravura-laser-craiova" className={textLink}>
-            gravura laser pe plexiglas
-          </Link>
-          . Pentru casă realizăm și{' '}
-          <Link to="/placute-adresa" className={textLink}>
-            plăcuțe de adresă din plexiglas
-          </Link>
-          , cu litere și cifre aplicate pe fundal, de la{' '}
-          {formatLei(PLAQUE_MIN_PRICE)}.
-        </p>
+        </ul>
       </Section>
 
-      <Section tone="muted">
-        <SectionHeader title="Cât costă literele volumetrice" />
+      {/* Its clipping parent has to be overflow-clip (app.css) */}
+      <section className="overflow-clip bg-slate-900 py-12 text-white sm:py-16 lg:py-20">
+        <Container className="grid gap-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16">
+          <div>
+            <SectionHeader
+              dark
+              title="Materiale și finisaje"
+              intro={
+                <p>
+                  Plexiglas transparent, colorat sau oglindă, cu margini curate și lustruite și
+                  precizie de {PRECISION}. Pentru un aspect natural, lemn masiv, placaj sau MDF.
+                </p>
+              }
+              className="mb-4!"
+            />
+            <p className="leading-relaxed text-zinc-300">
+              Detalii tehnice găsiți pe pagina despre{' '}
+              <Link to="/taiere-laser-plexiglas" className={textLinkDark}>
+                tăierea laser a plexiglasului
+              </Link>
+              . Un logo sau un text fin se poate completa cu{' '}
+              <Link to="/gravura-laser-craiova" className={textLinkDark}>
+                gravura laser pe plexiglas
+              </Link>
+              . Pentru casă realizăm și{' '}
+              <Link to="/placute-adresa" className={textLinkDark}>
+                plăcuțe de adresă din plexiglas
+              </Link>
+              , cu textul decupat în placa din față, de la {formatLei(PLAQUE_MIN_PRICE)}.
+            </p>
+          </div>
+          <MaterialSlabs />
+        </Container>
+      </section>
+
+      <Section id="preturi" tone="muted">
+        <SectionHeader title="Cât costă literele volumetrice" className="mb-5! sm:mb-8!" />
         {/* Mobile: the rate first; desktop: rate card on the right. */}
-        <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-16">
           <div className="lg:order-last">
             <RateCard
               dark
@@ -357,9 +378,9 @@ function LitereVolumetricePage() {
           </div>
 
           <div>
-            <p className="mb-4 leading-relaxed text-zinc-600">
-              Prețul final pentru un set de litere îl primiți printr-o ofertă
-              gratuită și depinde de:
+            <p className="mb-4 leading-relaxed text-zinc-600 sm:text-lg">
+              Prețul final pentru un set de litere îl primiți printr-o ofertă gratuită și depinde
+              de:
             </p>
             <CheckList items={priceFactors} />
             <p className="mt-5 leading-relaxed text-zinc-600">
@@ -373,27 +394,35 @@ function LitereVolumetricePage() {
         </div>
       </Section>
 
-      <OrderBlock
+      <OrderTicket
         title="Cum comandați litere volumetrice"
         intro={
-          <p>Scrieți-ne pe WhatsApp sau pe email cu aceste detalii:</p>
+          <>
+            Cel mai simplu,{' '}
+            <a href={`#${LETTERS_FORM_ID}`} className={textLinkDark}>
+              din formularul de mai sus
+            </a>
+            : mesajul se scrie singur. Sau{' '}
+            <span className="whitespace-nowrap">scrieți-ne</span> direct, pe WhatsApp ori pe email.
+          </>
         }
         checklist={quoteChecklist}
-        checklistTitle={null}
+        checklistTitle="Ce ne trimiteți"
         whatsappMessage={product.orderMessage}
         emailSubject="Cerere ofertă - litere volumetrice"
+        brief
       >
-        <div className="mt-8 flex gap-3 rounded-xl bg-white/5 p-4 ring-1 ring-inset ring-white/10">
+        <p className="mt-4 flex max-w-lg gap-3 border-t border-white/15 pt-5 leading-relaxed text-zinc-300">
           <Icon name="clock" className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-          <p className="text-sm leading-relaxed text-zinc-300 sm:text-base">
+          <span>
             <strong className="font-semibold text-white">
               Planificați din timp pentru evenimente.
             </strong>{' '}
-            Pentru nunți și evenimente cu dată fixă, scrieți-ne cât mai
-            devreme. La nevoie, oferim {URGENT}.
-          </p>
-        </div>
-      </OrderBlock>
+            Pentru nunți și evenimente cu dată fixă, scrieți-ne cât mai devreme. La nevoie, oferim{' '}
+            {URGENT}.
+          </span>
+        </p>
+      </OrderTicket>
 
       <Faq items={faqItems} whatsappMessage={product.orderMessage} />
     </>

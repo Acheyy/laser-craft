@@ -144,11 +144,12 @@ export function activeChristmasDeadline(todayIso: string): ActiveChristmasDeadli
   return null
 }
 
+// `cm` is the same size as numbers, width first, for the drawings to scale.
 export const plaquePricing = [
-  { size: '30\u00a0×\u00a020\u00a0cm', price: 70 },
-  { size: '30\u00a0×\u00a015\u00a0cm', price: 65 },
-  { size: '25\u00a0×\u00a015\u00a0cm', price: 60 },
-  { size: '20\u00a0×\u00a015\u00a0cm', price: 55 },
+  { size: '30\u00a0×\u00a020\u00a0cm', cm: [30, 20], price: 70 },
+  { size: '30\u00a0×\u00a015\u00a0cm', cm: [30, 15], price: 65 },
+  { size: '25\u00a0×\u00a015\u00a0cm', cm: [25, 15], price: 60 },
+  { size: '20\u00a0×\u00a015\u00a0cm', cm: [20, 15], price: 55 },
 ]
 
 export const PLAQUE_MIN_PRICE = Math.min(...plaquePricing.map((p) => p.price))

@@ -1,23 +1,29 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useId } from 'react'
-import { OrderBlock } from '~/components/Contact'
+import type * as React from 'react'
+import { useState } from 'react'
+import { flushSync } from 'react-dom'
+import { ContactActions } from '~/components/Contact'
 import { Icon } from '~/components/Icon'
-import { Highlight, PageHero } from '~/components/PageHero'
+import { OrderTicket } from '~/components/OrderTicket'
+import { Highlight } from '~/components/PageHero'
+import { PortfolioHero } from '~/components/PortfolioHero'
 import { IdeaCard } from '~/components/ProductCards'
-import {
-  ResponsiveImage,
-  imageMeta,
-  type ImageName,
-} from '~/components/ResponsiveImage'
-import { Section, textLink } from '~/components/ui'
-import { SHOW_CHRISTMAS_PROMO, formatLei } from '~/data/business'
-import {
-  PORTFOLIO_WHATSAPP_MESSAGE,
-  getProduct,
-  type ProductPath,
-} from '~/data/products'
-import { linkedShopProduct } from '~/data/shop'
-import { breadcrumbs, seo } from '~/utils/seo'
+import { ResponsiveImage, type ImageName, imageMeta } from '~/components/ResponsiveImage'
+import { SectionBar } from '~/components/SectionBar'
+import { WorkViewer } from '~/components/WorkViewer'
+import { ENLARGE_HINT_ID, WorkSectionHeader, WorkTile } from '~/components/WorkWall'
+import { Container, Section, SectionHeader, textLink, textLinkDark } from '~/components/ui'
+import { type WorkCategory, type WorkEntry, workCategories, workEntries, worksIn } from '~/data/portfolio'
+import { PORTFOLIO_WHATSAPP_MESSAGE, getProduct } from '~/data/products'
+import { BUSINESS_ID, absoluteUrl, breadcrumbs, jsonLd, seo } from '~/utils/seo'
+
+const PATH = '/portofoliu'
+
+const barSections = workCategories.map(({ id, short, works }) => ({
+  id,
+  label: short,
+  count: works.length,
+}))
 
 export const Route = createFileRoute('/portofoliu')({
   component: PortofoliuPage,
@@ -26,304 +32,42 @@ export const Route = createFileRoute('/portofoliu')({
       title: 'Portofoliu lucrări laser Craiova – plăcuțe, litere | LaserCraft',
       description:
         'Lucrări laser realizate în Craiova: plăcuțe de adresă, globuri de Crăciun personalizate din plexiglas și lemn, brelocuri cu nume, litere volumetrice și decor.',
-      path: '/portofoliu',
+      path: PATH,
       image: '/img/og/og-portofoliu-2.jpg',
     }),
-    scripts: [breadcrumbs([{ name: 'Portofoliu', path: '/portofoliu' }])],
+    scripts: [
+      breadcrumbs([{ name: 'Portofoliu', path: PATH }]),
+      jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'ImageGallery',
+        name: 'Portofoliu: lucrări de tăiere și gravură laser',
+        url: absoluteUrl(PATH),
+        inLanguage: 'ro',
+        provider: { '@id': BUSINESS_ID },
+        image: workEntries.map((work) => {
+          const { width, height, widths } = imageMeta(work.image)
+          return {
+            '@type': 'ImageObject',
+            name: work.title,
+            description: work.alt,
+            contentUrl: absoluteUrl(`${work.image}-${widths[widths.length - 1]}.webp`),
+            width,
+            height,
+          }
+        }),
+      }),
+    ],
   }),
 })
 
-const WHATSAPP_MESSAGE = PORTFOLIO_WHATSAPP_MESSAGE
-
-type ProjectLink = {
-  to: ProductPath
-}
-
-type Project = {
-  title: string
-  material: string
-  // Only when it adds a fact the title and material don't already give
-  description?: string
-  image: ImageName
-  alt: string
-  // Overrides the category's landing page
-  link?: ProjectLink
-  // The shop product this piece is (slug in shop.ts): the card then shows
-  // its price and links to its product page instead of any landing page.
-  shopSlug?: string
-  // A landscape photo spanning two grid columns (not in masonry)
-  wide?: boolean
-}
-
-type Category = {
-  id: string
-  chip: string
-  title: string
-  link: { to: ProductPath; label: string }
-  // Question on the WhatsApp tile that fills the grid's empty slots
-  idea?: string
-  seasonal?: boolean
-  // CSS columns for categories that mix square, landscape and portrait
-  // photos, so each keeps its own aspect ratio without gaps. The default is
-  // a grid of 3:4 cards: 2 columns, 4 from lg.
-  masonry?: boolean
-  projects: Project[]
-}
-
-const categories: Category[] = [
-  {
-    id: 'placute',
-    chip: 'Plăcuțe de adresă',
-    title: 'Plăcuțe de adresă și numere de casă',
-    link: { to: '/placute-adresa', label: 'Prețuri plăcuțe de adresă' },
-    idea: 'Vreți o plăcuță cu alt text sau model?',
-    masonry: true,
-    // Order balances the columns: square + 4:3 in each of the first two
-    // desktop columns, the portrait photo and the idea tile in the third.
-    projects: [
-      {
-        title: 'Plăcuță de adresă — Str. Zorilor 35',
-        description: 'Cifre aurii volumetrice, montaj cu distanțiere inox.',
-        material: 'Plexiglas negru + auriu',
-        image: '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
-        alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii volumetrice, prinsă cu distanțiere din inox',
-      },
-      {
-        title: 'Plăcuță de adresă — Str. Mihail Sadoveanu 31G',
-        description: 'Un proiect special: pictograma casei și textul decupate laser.',
-        material: 'Oțel vopsit mat',
-        image: '/img/products/placuta-adresa-metal-decupat',
-        alt: 'Plăcuță de adresă din oțel vopsit negru mat, decupată laser, cu siluetă de casă și text personalizat',
-      },
-      {
-        title: 'Plăcuță de adresă — Str. Caisului 36',
-        description: 'Format orizontal, cu distanțiere aurii.',
-        material: 'Plexiglas negru + auriu',
-        image: '/img/products/placuta-adresa-plexiglas-negru-auriu-2',
-        alt: 'Plăcuță de adresă orizontală din plexiglas negru lucios cu cifre aurii și distanțiere aurii',
-      },
-      {
-        title: 'Plăcuță de adresă — Str. Gloriei 1',
-        description: 'Pictogramă de casă și text auriu, montaj cu distanțiere.',
-        material: 'Plexiglas negru + auriu',
-        image: '/img/products/placuta-adresa-plexiglas-negru-auriu-3',
-        alt: 'Plăcuță de adresă din plexiglas negru lucios cu pictogramă de casă și text auriu',
-      },
-      {
-        title: 'Număr de casă cu model floral',
-        material: 'Plexiglas negru',
-        image: '/img/products/numar-casa-plexiglas-negru-model-floral',
-        alt: 'Număr de casă 32 din plexiglas negru, cu cifre decupate și model floral tăiat laser',
-      },
-    ],
-  },
-  {
-    id: 'globuri',
-    chip: 'Globuri de Crăciun',
-    title: 'Globuri și ornamente de Crăciun',
-    link: {
-      to: '/globuri-craciun-personalizate',
-      label: 'Globuri de Crăciun personalizate',
-    },
-    idea: 'Vreți un glob cu alt nume sau model?',
-    seasonal: true,
-    projects: [
-      {
-        title: 'Glob de Crăciun cu nume — „Cristina”',
-        material: 'Plexiglas roșu',
-        image: '/img/products/glob-craciun-cu-nume-personalizat',
-        shopSlug: 'glob-craciun-cu-nume',
-        alt: 'Glob de Crăciun personalizat din plexiglas roșu cu numele „Cristina”, Moș Crăciun în sanie cu reni și fulgi de nea, tăiat laser',
-      },
-      {
-        title: 'Glob personalizat „Craiova 26”',
-        material: 'Plexiglas verde',
-        image: '/img/products/glob-craciun-personalizat-craiova',
-        shopSlug: 'glob-craciun-craiova',
-        alt: 'Glob de Crăciun din plexiglas verde personalizat cu textul „Craiova 26”, cu sanie, reni și fulgi de nea decupați laser',
-      },
-      {
-        title: 'Glob din lemn cu nume — „Nicolas”',
-        description: 'Numele și desenul, gravate laser.',
-        material: 'Lemn baițuit',
-        image: '/img/products/glob-craciun-lemn-nume-nicolas',
-        shopSlug: 'glob-craciun-lemn-cu-nume',
-        alt: 'Glob de Crăciun rotund din lemn baițuit, gravat laser cu numele „Nicolas”, un om de zăpadă cu joben și mătură, o căsuță cu horn și fulgi de nea',
-      },
-      {
-        title: 'Glob din lemn „Craiova”',
-        description: 'Brad cu model dantelat, tăiat laser.',
-        material: 'Placaj de lemn',
-        image: '/img/products/glob-craciun-lemn-craiova-brad',
-        shopSlug: 'glob-craciun-lemn-craiova',
-        alt: 'Glob de Crăciun din placaj de lemn natur tăiat laser, cu textul „Craiova”, un brad cu model dantelat de fulgi de nea și două stele',
-      },
-      {
-        title: 'Glob din lemn cu nume — „Cristina”',
-        description: 'Numele și puiuțul de ren, gravate laser.',
-        material: 'Lemn baițuit',
-        image: '/img/products/glob-craciun-lemn-nume-cristina-ren',
-        shopSlug: 'glob-craciun-lemn-cu-nume-si-ren',
-        alt: 'Glob de Crăciun rotund din lemn baițuit, gravat laser cu numele „Cristina” și un puiuț de ren cu ochi mari, cu o fundă și o floricică în coarne',
-      },
-      {
-        title: 'Glob din lemn pe straturi — „Crăciun Fericit!”',
-        description: 'Cer pictat, sanie aplicată în relief.',
-        material: 'Lemn baițuit și pictat',
-        image: '/img/products/glob-craciun-lemn-straturi-craciun-fericit',
-        shopSlug: 'glob-craciun-fericit-lemn-pictat',
-        alt: 'Glob de Crăciun din lemn baițuit pe straturi, cu brazi decupați laser peste un cer albastru pictat cu lună și fulgi de nea, sania lui Moș Crăciun cu reni aplicată în relief argintiu și urarea gravată „Crăciun Fericit!”',
-      },
-      {
-        title: 'Glob cu sat de iarnă',
-        material: 'Plexiglas negru',
-        image: '/img/products/glob-craciun-plexiglas-negru-sat-iarna',
-        shopSlug: 'glob-craciun-sat-de-iarna',
-        alt: 'Glob de Crăciun din plexiglas negru cu sat de iarnă decupat laser: case, biserică, brazi și stea în vârf',
-      },
-      {
-        title: 'Glob cu sanie și ren',
-        material: 'Plexiglas verde',
-        image: '/img/products/glob-craciun-sanie-reni-plexiglas-verde',
-        shopSlug: 'glob-craciun-sanie-si-ren',
-        alt: 'Glob de Crăciun din plexiglas verde cu Moș Crăciun în sanie trasă de un ren, stele și brazi decupați laser',
-      },
-      {
-        title: 'Bastoane de Crăciun',
-        material: 'Plexiglas roșu',
-        image: '/img/products/ornament-craciun-bastoane-rosii',
-        shopSlug: 'bastoane-de-craciun',
-        alt: 'Ornament de Crăciun din plexiglas roșu cu două bastoane legate cu fundă și fulgi de nea decupați laser',
-      },
-      {
-        title: 'Fulg de nea',
-        material: 'Plexiglas alb',
-        image: '/img/products/ornament-craciun-fulg-de-nea-alb',
-        shopSlug: 'fulg-de-nea',
-        alt: 'Ornament fulg de nea din plexiglas alb tăiat laser, cu orificiu pentru agățare în brad',
-      },
-      {
-        title: 'Spiriduș pe lună',
-        material: 'Plexiglas verde',
-        image: '/img/products/ornament-craciun-spiridus-luna',
-        shopSlug: 'spiridus-pe-luna',
-        alt: 'Ornament de Crăciun din plexiglas verde cu un spiriduș pe o semilună și stele decupate laser',
-      },
-      {
-        title: 'Ornament „Crăciun Fericit”',
-        material: 'Plexiglas verde',
-        image: '/img/products/glob-craciun-fericit-plexiglas-verde',
-        shopSlug: 'glob-craciun-fericit',
-        alt: 'Ornament rotund de Crăciun din plexiglas verde cu textul „Crăciun Fericit” și fulgi de nea, tăiat laser',
-      },
-    ],
-  },
-  {
-    id: 'cadouri',
-    chip: 'Cadouri',
-    title: 'Cadouri personalizate',
-    link: { to: '/cadouri-personalizate', label: 'Brelocuri și cadouri cu nume' },
-    idea: 'Aveți o idee de cadou personalizat?',
-    projects: [
-      {
-        title: 'Breloc cu nume pe 2 straturi — „Jonut”',
-        material: 'Plexiglas alb + roz',
-        image: '/img/products/breloc-nume-plexiglas-doua-straturi',
-        shopSlug: 'breloc-cu-nume',
-        alt: 'Breloc cu numele „Jonut” din plexiglas pe două straturi, cu litere albe aplicate pe fundal roz',
-      },
-      {
-        title: 'Breloc gravat cu mesaj',
-        material: 'Plexiglas negru',
-        image: '/img/products/breloc-gravat-mesaj-personalizat',
-        alt: 'Breloc rotund din plexiglas negru gravat laser cu mesajul „you are INDISPENSABLE” și un personaj zâmbitor',
-        // The engraving page leads with this piece
-        link: { to: '/gravura-laser-craiova' },
-      },
-      {
-        title: 'Decor mamă și copil',
-        description: 'Pe suport, în două culori, cu trandafiri gravați.',
-        material: 'Plexiglas magenta + galben',
-        image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
-        shopSlug: 'decor-mama-si-copil',
-        alt: 'Decor din plexiglas magenta și galben cu siluetele unei mame și ale unui copil cu balon, pe suport',
-      },
-      {
-        title: 'Icoană decorativă',
-        material: 'Plexiglas negru + alb',
-        image: '/img/products/icoana-isus-plexiglas-negru-cu-suport',
-        shopSlug: 'icoana-decorativa',
-        alt: 'Icoană decorativă cu chipul lui Isus din plexiglas negru decupat laser pe fundal alb, cu suport pentru masă sau raft',
-      },
-      {
-        title: 'Decor „LOVE” cu pisici',
-        material: 'Plexiglas roz',
-        image: '/img/products/decor-love-pisici-plexiglas-roz',
-        shopSlug: 'decor-love-pisici',
-        alt: 'Decor „LOVE” din plexiglas roz tăiat laser, cu siluete de pisici integrate în litere',
-      },
-      {
-        title: 'Pisicuță-înger',
-        material: 'Plexiglas roz',
-        image: '/img/products/ornament-pisica-inger-plexiglas-roz',
-        alt: 'Pisicuță-înger din plexiglas roz, așezată pe un nor, cu aureolă, aripi și detalii conturate în negru',
-      },
-      {
-        title: 'Os pentru iubitorii de câini',
-        material: 'Plexiglas roz',
-        image: '/img/products/ornament-os-caine-plexiglas-roz',
-        shopSlug: 'breloc-os-caine',
-        alt: 'Os din plexiglas roz cu orificiu în formă de inimă, agățat cu o panglică roșie',
-      },
-      // Sold as a keychain (the owner's price list), so here and not with
-      // the Christmas ornaments
-      {
-        title: 'Breloc inimă geometrică',
-        material: 'Plexiglas roz',
-        image: '/img/products/ornament-craciun-inima-geometrica-roz',
-        shopSlug: 'breloc-inima-geometrica',
-        alt: 'Breloc inimă geometrică din plexiglas roz tăiat laser, agățat cu o panglică roșie',
-      },
-    ],
-  },
-  {
-    id: 'decoratiuni',
-    chip: 'Litere și decor',
-    title: 'Litere volumetrice și decorațiuni',
-    link: { to: '/litere-volumetrice', label: 'Litere volumetrice pentru evenimente' },
-    idea: 'Pregătiți o nuntă sau un eveniment?',
-    projects: [
-      {
-        title: 'Decor de eveniment — Roselle',
-        description: 'Litere montate volumetric pe panouri arcuite.',
-        material: 'Plexiglas alb',
-        image: '/img/products/litere-volumetrice-decor-eveniment-1',
-        alt: 'Panouri arcuite cu litere volumetrice din plexiglas alb „Nuntă de probă” și „Roselle”, lângă un aranjament floral',
-      },
-      {
-        title: 'Litere volumetrice — „Nuntă de probă”',
-        material: 'Plexiglas alb',
-        image: '/img/products/litere-volumetrice-decor-eveniment-2',
-        alt: 'Litere 3D din plexiglas alb „Nuntă de probă” tăiate laser, montate pe panou crem, cu flori albe în prim-plan',
-        wide: true,
-      },
-    ],
-  },
-]
-
-// Christmas ornaments go first while the promo is on and last for the rest of
-// the year (same rule as the menu).
-const seasonal = categories.filter((c) => c.seasonal)
-const yearRound = categories.filter((c) => !c.seasonal)
-const sections = SHOW_CHRISTMAS_PROMO
-  ? [...seasonal, ...yearRound]
-  : [...yearRound, ...seasonal]
-
 function PortofoliuPage() {
+  const [viewing, setViewing] = useState<WorkEntry | null>(null)
+  // Synchronous, so the window opens within the tap
+  const open = (work: WorkEntry) => flushSync(() => setViewing(work))
+
   return (
     <>
-      <PageHero
-        crumbs={[{ label: 'Portofoliu' }]}
+      <PortfolioHero
         title={
           <>
             Portofoliu: lucrări de tăiere și gravură <Highlight>laser</Highlight>
@@ -331,216 +75,316 @@ function PortofoliuPage() {
         }
         intro={
           <p>
-            Proiecte din atelierul nostru din Craiova: plăcuțe de adresă,
-            globuri de Crăciun din plexiglas și lemn, brelocuri cu nume,
-            obiecte gravate, litere volumetrice și decor pentru evenimente.
+            Proiecte din atelierul nostru din Craiova: plăcuțe de adresă, globuri de Crăciun din
+            plexiglas și lemn, brelocuri cu nume, obiecte gravate, litere volumetrice și decor
+            pentru evenimente.
           </p>
         }
-        whatsappMessage={WHATSAPP_MESSAGE}
+        actions={<ContactActions message={PORTFOLIO_WHATSAPP_MESSAGE} />}
       />
 
-      <Section>
-        {/* Anchor links: one tap to a category, no JS needed. The chips wrap
-            on phones; from lg the bar stays under the header while the
-            categories scroll past (the nav shares their wrapper, so sticky
-            lasts to the last one). */}
-        <nav
-          aria-label="Categorii de lucrări"
-          className="lg:sticky lg:top-16 lg:z-30 lg:-mx-8 lg:border-b lg:border-zinc-200 lg:bg-white/95 lg:px-8 lg:py-3 lg:backdrop-blur"
-        >
-          <ul className="flex flex-wrap gap-2">
-            {sections.map((category) => (
-              <li key={category.id}>
-                <a
-                  href={`#${category.id}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-zinc-100 pl-4 pr-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-200 active:bg-zinc-200"
-                >
-                  {category.chip}
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-zinc-600">
-                    {category.projects.length}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        {sections.map((category, sectionIndex) => (
-          <section
-            key={category.id}
-            id={category.id}
-            aria-labelledby={`${category.id}-titlu`}
-            // html's 5rem scroll padding clears the header; from lg the
-            // sticky chip bar needs another 5rem for the chip anchors, and
-            // 3.75rem for links and buttons reached with (Shift+)Tab, so
-            // they are never scrolled under the bar.
-            className="mt-10 sm:mt-14 lg:scroll-mt-20 lg:[&_:is(a,button)]:scroll-mt-[3.75rem]"
-          >
-            <div className="mb-4 flex flex-col items-start sm:mb-6 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
-              <h2
-                id={`${category.id}-titlu`}
-                className="text-2xl font-bold text-zinc-900 text-balance sm:text-3xl"
-              >
-                {category.title}
-              </h2>
-              <Link
-                to={category.link.to}
-                className={`${textLink} inline-flex min-h-11 items-center gap-1.5 text-sm sm:text-base`}
-              >
-                {category.link.label}
-                <Icon name="arrowRight" className="w-4 h-4 shrink-0" />
-              </Link>
-            </div>
-
-            <div
-              className={
-                category.masonry
-                  ? 'columns-2 gap-3 sm:gap-5 lg:columns-3'
-                  : // Dense packing lets the idea tile fill the cell a wide
-                    // photo leaves open on phones.
-                    'grid grid-flow-row-dense grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4'
-              }
-            >
-              {category.projects.map((project, index) => (
-                <ProjectCard
-                  key={project.title}
-                  project={project}
-                  link={project.link ?? category.link}
-                  priority={sectionIndex === 0 && index === 0}
-                  sizes={
-                    category.masonry
-                      ? '(min-width: 1280px) 400px, (min-width: 1024px) 31vw, 50vw'
-                      : project.wide
-                        ? '(min-width: 1280px) 600px, (min-width: 1024px) 47vw, 100vw'
-                        : '(min-width: 1280px) 290px, (min-width: 1024px) 23vw, 50vw'
-                  }
-                  className={
-                    category.masonry
-                      ? 'mb-3 break-inside-avoid sm:mb-5'
-                      : project.wide
-                        ? 'col-span-2 h-full'
-                        : 'h-full'
-                  }
-                />
-              ))}
-              <IdeaTile category={category} />
-            </div>
-          </section>
+      <p id={ENLARGE_HINT_ID} hidden>
+        Măriți fotografia
+      </p>
+      {/* The bar stays pinned for as long as this wrapper, so to the end of
+          the last category. */}
+      <div>
+        <SectionBar page="/portofoliu" sections={barSections} unit="lucrări" />
+        {workCategories.map((category) => (
+          <CategorySection key={category.id} category={category} onOpen={open} />
         ))}
-      </Section>
+      </div>
 
-      <OrderBlock
+      <Techniques />
+
+      <OrderTicket
         title="Aveți un proiect asemănător?"
         intro="Trimiteți-ne poza lucrării care vă place sau ideea dumneavoastră și primiți o ofertă gratuită."
-        whatsappMessage={WHATSAPP_MESSAGE}
+        whatsappMessage={PORTFOLIO_WHATSAPP_MESSAGE}
         emailSubject="Cerere ofertă - proiect asemănător din portofoliu"
       />
+
+      {viewing && <WorkViewer work={viewing} onClose={() => setViewing(null)} />}
     </>
   )
 }
 
-// The whole card links to the product page, or to the shop page of a piece
-// sold in the shop, with its price; the photo keeps its natural ratio.
-function ProjectCard({
-  project,
-  link,
-  priority,
-  sizes,
-  className,
+type WallProps = { works: WorkEntry[]; onOpen: (work: WorkEntry) => void }
+
+const walls: Record<WorkCategory['id'], { dark: boolean; Wall: React.ComponentType<WallProps> }> = {
+  placute: { dark: false, Wall: PlaqueWall },
+  cadouri: { dark: true, Wall: GiftWall },
+  decoratiuni: { dark: false, Wall: LettersWall },
+  globuri: { dark: true, Wall: OrnamentWall },
+}
+
+function CategorySection({
+  category,
+  onOpen,
 }: {
-  project: Project
-  link: ProjectLink
-  priority: boolean
-  sizes: string
-  className: string
+  category: WorkCategory
+  onOpen: (work: WorkEntry) => void
 }) {
-  const meta = imageMeta(project.image)
-  const shopProduct = linkedShopProduct(project.shopSlug)
-  // The link is named by its title (and price) only; the photo alt stays
-  // readable in browse mode instead of being read out with every link.
-  const titleId = useId()
-  const priceId = useId()
+  const { dark, Wall } = walls[category.id]
+  const titleId = `${category.id}-titlu`
   return (
-    <Link
-      {...(shopProduct
-        ? { to: '/magazin/$slug', params: { slug: shopProduct.slug } }
-        : { to: link.to })}
-      aria-labelledby={shopProduct ? `${titleId} ${priceId}` : titleId}
-      className={`group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-[border-color,box-shadow] hover:border-amber-300 hover:shadow-lg hover:shadow-amber-500/10 active:border-amber-400 ${className}`}
+    <section
+      id={category.id}
+      aria-labelledby={titleId}
+      // The page's scroll padding clears the header; the links also have to
+      // clear the category bar when they are reached with (Shift+)Tab.
+      className={`scroll-mt-8 overflow-clip py-10 sm:py-16 lg:py-20 [&_:is(a,button)]:scroll-mt-14 ${
+        dark ? 'bg-slate-900' : 'bg-white'
+      }`}
     >
-      <div
-        className="shrink-0 overflow-hidden bg-zinc-100"
-        style={{ aspectRatio: `${meta.width} / ${meta.height}` }}
-      >
-        <ResponsiveImage
-          name={project.image}
-          alt={project.alt}
-          sizes={sizes}
-          priority={priority}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-      </div>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3
+      <Container>
+        <WorkSectionHeader
           id={titleId}
-          className="text-sm font-semibold leading-snug text-zinc-900 text-pretty group-hover:text-amber-800 sm:text-base"
-        >
-          {project.title}
-        </h3>
-        {project.description && (
-          <p className="mt-1 text-sm leading-snug text-zinc-600">
-            {project.description}
-          </p>
-        )}
-        <div className="mt-auto pt-2">
-          {shopProduct && (
-            <p id={priceId} className="mb-1 text-sm font-semibold text-zinc-900">
-              {formatLei(shopProduct.price)}
-              <span className="font-normal text-zinc-600">/buc.</span>
-            </p>
-          )}
-          {/* Same material style as the ModelCard meta on the product pages */}
-          <p className="flex items-end justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-              {project.material}
-            </span>
-            <Icon name="arrowRight" className="w-4 h-4 shrink-0 text-amber-600" />
-          </p>
-        </div>
-      </div>
-    </Link>
+          title={category.title}
+          intro={category.intro}
+          dark={dark}
+          link={
+            <Link
+              to={category.link.to}
+              className={`${dark ? textLinkDark : textLink} inline-flex min-h-11 shrink-0 items-center gap-1.5`}
+            >
+              {category.link.label}
+              <Icon name="arrowRight" className="h-4 w-4 shrink-0" />
+            </Link>
+          }
+        />
+        <Wall works={worksIn(category.id)} onOpen={onOpen} />
+      </Container>
+    </section>
   )
 }
 
-const DESKTOP_SPAN: Record<number, string> = { 2: 'lg:col-span-2', 3: 'lg:col-span-3' }
-
-// WhatsApp prompt for the category's product. In a grid it fills the empty
-// cells of the last row (2 columns below lg, 4 from lg), so no card is left
-// alone, and is hidden where the row is already full. In masonry it closes
-// the last, shortest column.
-function IdeaTile({ category }: { category: Category }) {
-  if (!category.idea) return null
-  let placement = 'mb-3 break-inside-avoid sm:mb-5'
-  let desktopGap = 0
-  if (!category.masonry) {
-    const cells = category.projects.reduce((sum, p) => sum + (p.wide ? 2 : 1), 0)
-    const mobileGap = cells % 2
-    desktopGap = (4 - (cells % 4)) % 4
-    if (!mobileGap && !desktopGap) return null
-    placement = [
-      mobileGap ? '' : 'max-lg:hidden',
-      desktopGap === 0 ? 'lg:hidden' : (DESKTOP_SPAN[desktopGap] ?? ''),
-    ].join(' ')
-  }
-
+// Landscape frames in two columns, and the tall house number beside them from
+// lg. Phones: the first across the screen, then pairs; on its side (`side:`,
+// app.css) three in a row, so that a whole photo fits on the screen.
+function PlaqueWall({ works, onOpen }: WallProps) {
   return (
-    <IdeaCard
-      title={category.idea}
-      text="Trimiteți-ne o poză sau o schiță și vă spunem prețul."
-      whatsappMessage={getProduct(category.link.to).whatsappMessage}
-      // A tile spanning several desktop cells lies flat instead of stretching
-      layout={desktopGap > 1 ? 'wide' : 'stack'}
-      className={placement}
-    />
+    <ul className="grid grid-cols-pairs gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 side:grid-cols-3 lg:grid-cols-3 lg:gap-x-6">
+      {works.map((work, index) => {
+        const first = index === 0
+        const tall = index === works.length - 1
+        return (
+          <WorkTile
+            key={work.id}
+            work={work}
+            onOpen={onOpen}
+            // The tall photo is cropped at the sides, so it is drawn wider
+            // than its frame
+            sizes={
+              tall
+                ? '(min-width: 1280px) 555px, (min-width: 1024px) 48vw, 50vw'
+                : `(min-width: 1280px) 390px, (min-width: 1024px) 31vw, ${first ? '100vw' : '50vw'}`
+            }
+            frame={`rounded-xl bg-[#e9e6e1] ${
+              tall ? 'aspect-[4/3] lg:aspect-auto lg:min-h-0 lg:flex-1' : 'aspect-[4/3]'
+            }`}
+            className={
+              tall
+                ? 'lg:col-start-3 lg:row-span-2 lg:row-start-1'
+                : first
+                  ? 'max-lg:col-span-full side:col-span-1'
+                  : ''
+            }
+            photoClassName="work-photo"
+            captionClassName={`pt-3 ${tall ? 'lg:flex-none' : ''}`}
+          />
+        )
+      })}
+      <li className="col-span-full side:col-span-1">
+        <IdeaCard
+          title="Vreți o plăcuță cu alt text sau model?"
+          text="Trimiteți-ne o poză sau o schiță și vă spunem prețul."
+          whatsappMessage={getProduct('/placute-adresa').whatsappMessage}
+          layout="wide"
+          className="h-full"
+        />
+      </li>
+    </ul>
+  )
+}
+
+// The studio photos share the section's slate: their lower edge fades into
+// it, and the names stand there. Two wide pieces keep every row full.
+function GiftWall({ works, onOpen }: WallProps) {
+  return (
+    <ul className="grid grid-cols-pairs gap-3 sm:gap-4 side:grid-cols-4 lg:grid-cols-4">
+      {works.map((work) => (
+        <WorkTile
+          key={work.id}
+          work={work}
+          onOpen={onOpen}
+          tone="dark"
+          sizes={
+            work.wide
+              ? '(min-width: 1280px) 600px, (min-width: 1024px) 47vw, 94vw'
+              : '(min-width: 1280px) 292px, (min-width: 1024px) 23vw, 47vw'
+          }
+          frame={`work-fade lg:aspect-auto lg:h-72 xl:h-80 ${
+            work.wide ? 'aspect-[16/10] side:aspect-[2.08]' : 'aspect-square'
+          }`}
+          className={`overflow-clip rounded-xl bg-[#131a29] ${
+            work.wide ? 'col-span-full side:col-span-2 lg:col-span-2' : ''
+          }`}
+          photoClassName="work-photo"
+          captionClassName="-mt-3 px-3 pb-1.5 sm:px-4 sm:pb-2.5"
+        />
+      ))}
+      <li className="col-span-full side:col-span-2 lg:col-span-2">
+        <IdeaCard
+          title="Aveți o idee de cadou personalizat?"
+          text="Trimiteți-ne o poză sau o schiță și vă spunem prețul."
+          whatsappMessage={getProduct('/cadouri-personalizate').whatsappMessage}
+          dark
+          className="h-full"
+        />
+      </li>
+    </ul>
+  )
+}
+
+// Two photos of the same event at one height, uncropped, from lg; on phones
+// the second shares its row with the question.
+function LettersWall({ works, onOpen }: WallProps) {
+  return (
+    <ul className="grid grid-cols-pairs gap-x-3 gap-y-6 side:flex side:gap-4 lg:flex lg:gap-6">
+      {works.map((work, index) => {
+        const { width, height } = imageMeta(work.image)
+        const ratio = width / height
+        return (
+          <WorkTile
+            key={work.id}
+            work={work}
+            onOpen={onOpen}
+            sizes={`(min-width: 1280px) ${Math.round(530 * ratio)}px, (min-width: 1024px) ${Math.round(41 * ratio)}vw, ${index ? '50vw' : '100vw'}`}
+            frame={`rounded-xl bg-paper ${index ? 'aspect-[3/4]' : 'aspect-[3/2]'}`}
+            className={`side:[flex:var(--ratio)_1_0%] lg:[flex:var(--ratio)_1_0%] ${index ? '' : 'max-lg:col-span-full'}`}
+            style={{ '--ratio': ratio.toFixed(3) }}
+            photoClassName="work-photo"
+            captionClassName="pt-3"
+          />
+        )
+      })}
+      <li className="side:hidden lg:hidden">
+        <IdeaCard
+          title="Pregătiți o nuntă sau un eveniment?"
+          text="Trimiteți-ne o poză sau o schiță și vă spunem prețul."
+          whatsappMessage={getProduct('/litere-volumetrice').whatsappMessage}
+          className="h-full"
+        />
+      </li>
+    </ul>
+  )
+}
+
+// The ornaments hang from one line per row: every ribbon runs to the top of
+// its photo, and the photos fade into each other at the sides.
+function OrnamentWall({ works, onOpen }: WallProps) {
+  return (
+    <ul className="-mx-4 grid grid-cols-threes gap-y-5 sm:mx-0 sm:grid-cols-4 sm:gap-y-8 lg:grid-cols-6">
+      {works.map((work) => (
+        <WorkTile
+          key={work.id}
+          work={work}
+          onOpen={onOpen}
+          tone="dark"
+          compact
+          sizes="(min-width: 1280px) 202px, (min-width: 1024px) 16vw, (min-width: 640px) 24vw, 33vw"
+          frame="work-hang aspect-[4/5] sm:aspect-[3/4]"
+          className="border-t border-[#d9b160]/60"
+          photoClassName="work-swing"
+          captionClassName="px-1.5 text-center sm:px-2"
+        />
+      ))}
+    </ul>
+  )
+}
+
+const techniques: Array<{
+  title: string
+  text: string
+  image: ImageName
+  alt: string
+  position?: string
+  links: React.ReactNode
+}> = [
+  {
+    title: 'Decupate',
+    text: 'Laserul taie modelul din placă, cu tot cu golurile dintre linii, ca la brelocul în formă de inimă geometrică.',
+    image: '/img/products/ornament-craciun-inima-geometrica-roz',
+    alt: 'Detaliu: inimă geometrică din plexiglas roz, cu golurile dintre linii decupate laser',
+    position: '50% 60%',
+    links: (
+      <Link to="/taiere-laser-plexiglas" className={textLink}>
+        Tăiere laser plexiglas
+      </Link>
+    ),
+  },
+  {
+    title: 'Gravate',
+    text: 'Laserul marchează doar suprafața. Numele „Nicolas” și desenele din jurul lui sunt gravate în lemn, nu decupate.',
+    image: '/img/products/gravura-lemn-detaliu-nume',
+    alt: 'Detaliu de gravură laser pe lemn baițuit, cu numele „Nicolas” și fulgi de nea',
+    links: (
+      <Link to="/gravura-laser-craiova" className={textLink}>
+        Gravură laser în Craiova
+      </Link>
+    ),
+  },
+  {
+    title: 'Pe straturi',
+    text: 'Pictograma și textul sunt decupate în placa neagră; auriul este al doilea strat, din spate.',
+    image: '/img/products/placuta-adresa-plexiglas-detaliu-straturi',
+    alt: 'Detaliu de plăcuță de adresă: pictograma casei, decupată în plexiglas negru, cu auriul din spate',
+    position: '30% 50%',
+    links: (
+      <Link to="/placute-adresa" className={textLink}>
+        Plăcuțe de adresă pe 2 straturi
+      </Link>
+    ),
+  },
+]
+
+function Techniques() {
+  return (
+    <Section tone="muted" className="overflow-clip">
+      <SectionHeader
+        title="Decupate, gravate sau pe straturi"
+        intro="Cele trei feluri în care sunt lucrate piesele din portofoliu, văzute de aproape."
+      />
+      <ul className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-5 lg:gap-8">
+        {techniques.map((technique) => (
+          <li
+            key={technique.title}
+            className="grid grid-cols-[min(8.5rem,36vw)_minmax(0,1fr)] gap-x-4 sm:block"
+          >
+            <div className="relative aspect-square overflow-clip rounded-xl bg-slate-900 sm:aspect-[4/3]">
+              <ResponsiveImage
+                name={technique.image}
+                alt={technique.alt}
+                sizes="(min-width: 1280px) 400px, (min-width: 640px) 32vw, 204px"
+                style={technique.position ? { objectPosition: technique.position } : undefined}
+                className="work-photo absolute inset-0 h-full w-full object-cover"
+              />
+            </div>
+            <div className="self-center sm:pt-4">
+              <h3 className="font-display text-xl font-bold text-zinc-900 sm:text-2xl">
+                {technique.title}
+              </h3>
+              <p className="mt-1 text-[15px] leading-relaxed text-zinc-700 sm:text-base">
+                {technique.text}
+              </p>
+              <p className="mt-1 inline-flex min-h-11 items-center text-[15px] sm:text-base">
+                {technique.links}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Section>
   )
 }

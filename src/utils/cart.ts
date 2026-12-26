@@ -301,7 +301,7 @@ export type OrderDetails = {
 // a text to be cut with them says so in words.
 const MARKS = { '*': 'steluță', _: 'liniuță jos', '~': 'tildă', '`': 'accent grav' }
 
-function marksNote(text: string) {
+export function marksNote(text: string) {
   const found = Object.entries(MARKS).flatMap(([mark, name]) => (text.includes(mark) ? name : []))
   return found.length ? ` (semne în text: ${found.join(', ')})` : ''
 }

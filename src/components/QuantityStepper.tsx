@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '~/components/Icon'
 import { MAX_QUANTITY } from '~/utils/cart'
+import { selectOnFocus } from '~/utils/focus'
 
 // − [n] + for the product page and the cart. The number stays typeable
 // (quicker than twelve taps for twelve globes); every valid digit is applied
@@ -10,30 +11,30 @@ import { MAX_QUANTITY } from '~/utils/cart'
 export function QuantityStepper({
   value,
   onChange,
-  id,
   label,
   context,
   compact = false,
+  max = MAX_QUANTITY,
   className = '',
 }: {
   value: number
   onChange: (value: number) => void
-  // Either the id of the field for a visible <label htmlFor>, or its
-  // accessible name ("Cantitate: Glob cu nume, Maria")
-  id?: string
-  label?: string
+  // Accessible name of the field ("Cantitate: Glob cu nume, Maria")
+  label: string
   // Added to the button names where several steppers share a page (the cart:
   // "Mai multe bucăți, Glob cu nume, Maria")
   context?: string
   // Narrower (118px instead of 138px), same height, for the cart's name rows
   compact?: boolean
+  // The cart's limit, unless the number only goes into a message
+  max?: number
   className?: string
 }) {
   // '' while the field is being retyped; null shows the value itself
   const [draft, setDraft] = useState<string | null>(null)
-  const set = (next: number) => onChange(Math.min(MAX_QUANTITY, Math.max(1, next)))
+  const set = (next: number) => onChange(Math.min(max, Math.max(1, next)))
   const atMin = value <= 1
-  const atMax = value >= MAX_QUANTITY
+  const atMax = value >= max
   const suffix = context ? `, ${context}` : ''
   // No overflow-hidden on the frame: it would clip the focus ring drawn
   // outside each cell. The end cells round themselves (11px inside the 12px
@@ -56,14 +57,15 @@ export function QuantityStepper({
         <Icon name="minus" className="w-5 h-5" strokeWidth={2} />
       </button>
       <input
-        id={id}
-        aria-label={id ? undefined : label}
+        aria-label={label}
         type="text"
         inputMode="numeric"
         autoComplete="off"
         value={draft ?? String(value)}
         onChange={(event) => {
-          const digits = event.target.value.replace(/\D/g, '').slice(0, 2)
+          // More than the maximum becomes the maximum: cutting the digits
+          // would turn 150 into 15.
+          const digits = event.target.value.replace(/\D/g, '')
           if (digits) {
             setDraft(null)
             set(Number(digits))
@@ -71,6 +73,7 @@ export function QuantityStepper({
             setDraft('')
           }
         }}
+        {...selectOnFocus}
         onBlur={() => setDraft(null)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {

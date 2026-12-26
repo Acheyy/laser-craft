@@ -1,45 +1,39 @@
-import type * as React from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { OrderBlock } from '~/components/Contact'
+import type * as React from 'react'
 import { Icon, WhatsAppIcon } from '~/components/Icon'
-import { Highlight, PageHero } from '~/components/PageHero'
-import { ProductTiles } from '~/components/ProductCards'
+import { OrderTicket } from '~/components/OrderTicket'
+import { PriceHero } from '~/components/PriceHero'
+import { ResponsiveImage, type ImageName } from '~/components/ResponsiveImage'
+import { ShelfItem } from '~/components/ShopShelf'
+import { WoodCutting } from '~/components/WoodCutting'
+import { Section, SectionHeader, textLink } from '~/components/ui'
 import {
-  SERVICES_WHATSAPP_MESSAGE,
-  type ProductPath,
-  getProduct,
-  products,
-} from '~/data/products'
-import {
-  ResponsiveImage,
-  type ImageName,
-} from '~/components/ResponsiveImage'
-import {
-  CheckList,
-  Chip,
-  Eyebrow,
-  RateCard,
-  Section,
-  SectionHeader,
-  buttonClass,
-  textLink,
-} from '~/components/ui'
-import {
-  ACRYLIC_EXAMPLE,
   ACRYLIC_PRICE_PER_CM2,
   DPI,
   PLAQUE_MIN_PRICE,
   PRECISION,
+  SHOW_CHRISTMAS_PROMO,
   URGENT,
   formatAmount,
   formatLei,
   plaquePricing,
   whatsappHref,
 } from '~/data/business'
+import { type ProductPath, SERVICES_WHATSAPP_MESSAGE, getProduct } from '~/data/products'
+import { linkedShopProduct } from '~/data/shop'
+import { plaqueAnchor, plaqueSizes } from '~/utils/plaque-order'
+import {
+  MAX_ACRYLIC_MM,
+  MAX_PLYWOOD_MM,
+  MAX_WOOD_MM,
+  cutAnchor,
+  cutExamples,
+} from '~/utils/service-requests'
 import {
   BUSINESS_ID,
   SERVICE_AREA,
   SITE_URL,
+  absoluteUrl,
   breadcrumbs,
   jsonLd,
   seo,
@@ -78,6 +72,7 @@ export const Route = createFileRoute('/servicii')({
               '@type': 'UnitPriceSpecification',
               price: ACRYLIC_PRICE_PER_CM2,
               priceCurrency: 'RON',
+              unitCode: 'CMK',
               unitText: 'cm²',
             },
           },
@@ -101,8 +96,12 @@ export const Route = createFileRoute('/servicii')({
             '@type': 'Offer',
             itemOffered: {
               '@type': 'Service',
+              '@id': `${SITE_URL}/servicii#taiere-laser-lemn`,
               name: 'Tăiere laser lemn, placaj și MDF',
+              serviceType: 'Tăiere laser lemn, placaj și MDF',
+              description: `Tăiere laser lemn masiv până la ${MAX_WOOD_MM} mm, placaj și MDF până la ${MAX_PLYWOOD_MM} mm, piele, textile, fetru, carton și hârtie, în Craiova. Preț prin ofertă gratuită.`,
               url: `${SITE_URL}/servicii#taiere-laser-lemn`,
+              image: absoluteUrl('/img/products/glob-craciun-lemn-craiova-brad-1200.webp'),
               provider: { '@id': BUSINESS_ID },
               areaServed: SERVICE_AREA,
             },
@@ -139,33 +138,21 @@ export const Route = createFileRoute('/servicii')({
               areaServed: SERVICE_AREA,
             },
           },
+          {
+            '@type': 'Offer',
+            itemOffered: {
+              '@type': 'Service',
+              name: 'Litere volumetrice din plexiglas, lemn sau MDF',
+              url: `${SITE_URL}/litere-volumetrice`,
+              provider: { '@id': BUSINESS_ID },
+              areaServed: SERVICE_AREA,
+            },
+          },
         ],
       }),
     ],
   }),
 })
-
-const WHATSAPP_MESSAGE = SERVICES_WHATSAPP_MESSAGE
-const PLAQUE_MESSAGE = getProduct('/placute-adresa').whatsappMessage
-
-// Product pages as tiles; the two service pages get link cards further down.
-const productTiles = products.filter(
-  (p) => p.to !== '/taiere-laser-plexiglas' && p.to !== '/gravura-laser-craiova',
-)
-
-// Cheapest size first, as on /placute-adresa
-const sortedPlaquePricing = [...plaquePricing].sort((a, b) => a.price - b.price)
-
-type OnRequestRow = {
-  label: string
-  hint: string
-  // Has a published starting price (products.ts fromPrice)
-  priced?: boolean
-  link:
-    | { to: ProductPath }
-    // includeHash: the in-page anchor is not "the current page"
-    | { to: '/servicii'; hash: string; activeOptions: { includeHash: true } }
-}
 
 // Starting price per piece for the ornaments and gifts: their cheapest piece
 // in the shop (products.ts fromPrice).
@@ -182,400 +169,279 @@ function fromPriceSpecification(to: ProductPath) {
     : {}
 }
 
-// Product names come from products.ts so they match the tiles and the menu.
-// Most hints are local: the products' own "preț la cerere" would repeat the
-// column title. A published starting price replaces the hint, as on the tiles
-// below.
-const productRow = (to: ProductPath, hint = getProduct(to).hint): OnRequestRow => {
-  const { label, fromPrice } = getProduct(to)
-  return fromPrice
-    ? { label, hint: `de la ${formatLei(fromPrice)}/buc.`, priced: true, link: { to } }
-    : { label, hint, link: { to } }
-}
+const PLAQUE_MESSAGE = getProduct('/placute-adresa').whatsappMessage
+const plaqueMax = Math.max(...plaquePricing.map((item) => item.price))
+const RATE = `${formatLei(ACRYLIC_PRICE_PER_CM2)}/cm²`
 
-// Everything without a price table of its own. Each row links to its page
-// (wood/MDF has no page of its own, so it points to the block further down);
-// the ornaments and gifts show their shop starting price, and the shop itself
-// is linked under the list. Plexiglas engraving is not here: it has the
-// per-cm² rate.
-const onRequest: OnRequestRow[] = [
-  productRow('/globuri-craciun-personalizate', 'din plexiglas sau lemn, cu nume sau mesaj'),
-  productRow('/cadouri-personalizate', 'brelocuri, decor cu suport, cadouri gravate'),
-  productRow('/litere-volumetrice'),
-  productRow('/gravura-laser-craiova', 'lemn, sticlă, piele'),
-  {
-    label: 'Tăiere laser lemn și MDF',
-    hint: 'lemn masiv, placaj, piele, textile',
-    link: {
-      to: '/servicii',
-      hash: 'taiere-laser-lemn',
-      activeOptions: { includeHash: true },
-    },
-  },
+const gifts = [
+  'breloc-cu-nume',
+  'breloc-os-caine',
+  'decor-mama-si-copil',
+  'icoana-decorativa',
 ]
+const globes = ['glob-craciun-lemn-cu-nume', 'glob-craciun-fericit-lemn-pictat']
+// Christmas first while the promo is on, as in the shop
+const shelf = (SHOW_CHRISTMAS_PROMO ? [...globes, ...gifts] : [...gifts, ...globes]).map(
+  (slug) => linkedShopProduct(slug)!,
+)
 
-// "Preț la cerere" only while no row shows a starting price
-const onRequestColumn = onRequest.some((row) => row.priced)
-  ? {
-      title: 'Alte produse și servicii',
-      intro: 'Prețul final depinde de model, material și cantitate. Oferta este gratuită.',
-    }
-  : {
-      title: 'Preț la cerere, ofertă gratuită',
-      intro: 'Prețul depinde de model, material și cantitate.',
-    }
-
-// Services that have their own landing page: a compact link card here, the
-// details live on the dedicated page. The ids keep the old anchors working.
-const serviceCards: Array<{
-  id: string
-  to: '/taiere-laser-plexiglas' | '/gravura-laser-craiova'
+// The services with a page of their own. The ids keep the old anchors working.
+const services: Array<{
+  id?: string
+  to: ProductPath
   title: string
-  description: string
-  facts: string[]
+  text: string
+  facts: string
   cue: string
   image: ImageName
   alt: string
+  position?: string
 }> = [
   {
     id: 'taiere-laser-plexiglas',
     to: '/taiere-laser-plexiglas',
     title: 'Tăiere laser plexiglas (acril)',
-    description:
-      'Debitare la dimensiune și tăiere în orice formă, pentru semnalistică, plăcuțe, litere și decorațiuni.',
-    facts: ['Grosimi de până la 25\u00a0mm', `Precizie ${PRECISION}`],
+    text: 'Debitare la dimensiune și tăiere în orice formă, pentru semnalistică, plăcuțe, litere și decorațiuni.',
+    facts: `Grosimi de până la ${MAX_ACRYLIC_MM}\u00a0mm, precizie\u00a0${PRECISION}`,
     cue: 'Detalii și prețuri',
-    image: '/img/products/plexiglas-taiat-laser-ornamente',
-    alt: 'Ornamente din plexiglas tăiate laser: fulg de nea alb, inimă geometrică roz și glob verde cu sanie și reni',
+    image: '/img/products/numar-casa-plexiglas-negru-model-floral',
+    alt: 'Număr de casă 32 din plexiglas negru, cu cifre decupate și model floral tăiat laser',
+    position: '50% 50%',
   },
   {
     id: 'gravura-laser',
     to: '/gravura-laser-craiova',
     title: 'Gravură laser',
-    description:
-      'Personalizare pentru cadouri, trofee și logo-uri de firmă, pe lemn, sticlă, piele sau acril.',
-    facts: [`Până la ${DPI}`],
+    text: 'Personalizare pentru cadouri, trofee și logo-uri de firmă, pe lemn, sticlă, piele sau acril.',
+    facts: `Până la ${DPI}`,
     cue: 'Detalii și exemple',
     image: '/img/products/gravura-lemn-detaliu-nume',
     alt: 'Detaliu de gravură laser pe lemn baițuit: numele „Nicolas”, fulgi de nea, un om de zăpadă și o căsuță',
+    position: '50% 0%',
+  },
+  {
+    to: '/litere-volumetrice',
+    title: 'Litere volumetrice',
+    text: 'Nume și inscripții 3D din plexiglas, lemn sau MDF, pentru evenimente și firme.',
+    facts: 'Preț prin ofertă gratuită',
+    cue: 'Detalii și modele',
+    image: '/img/products/litere-volumetrice-decor-eveniment-2',
+    alt: 'Litere volumetrice din plexiglas alb „Nuntă de probă” pe panou crem, cu aranjament floral',
+    position: '26% 50%',
   },
 ]
 
-const woodFeatures = [
-  'Lemn masiv până la 15\u00a0mm',
-  'Placaj și MDF până la 20\u00a0mm',
-  'Piele naturală și sintetică',
-  'Textile și fetru',
-  'Carton și hârtie',
-  'Forme complexe și detaliate',
-]
-
-const materials: Array<{ title: string; items: string[] }> = [
+// `mm`: the published maximum, only where there is one. Two lists, not a
+// matrix: an empty cell would say "no" where the workshop has said nothing.
+const materials: Array<{
+  title: string
+  items: Array<{ name: string; swatch: string; mm?: number }>
+}> = [
   {
     title: 'Pentru tăiere laser',
     items: [
-      'Plexiglas (acril)',
-      'Policarbonat',
-      'Lemn masiv',
-      'Placaj și MDF',
-      'Piele',
-      'Textile și fetru',
-      'Carton și hârtie',
+      { name: 'Plexiglas (acril)', swatch: 'plexiglas', mm: MAX_ACRYLIC_MM },
+      { name: 'Placaj și MDF', swatch: 'placaj', mm: MAX_PLYWOOD_MM },
+      { name: 'Lemn masiv', swatch: 'lemn', mm: MAX_WOOD_MM },
+      { name: 'Policarbonat', swatch: 'policarbonat' },
+      { name: 'Piele naturală și sintetică', swatch: 'piele' },
+      { name: 'Textile și fetru', swatch: 'textile' },
+      { name: 'Carton și hârtie', swatch: 'carton' },
     ],
   },
   {
     title: 'Pentru gravură laser',
     items: [
-      'Acril și plastic',
-      'Lemn și bambus',
-      'Sticlă și cristal',
-      'Piele',
+      { name: 'Lemn și bambus', swatch: 'lemn' },
+      { name: 'Sticlă și cristal', swatch: 'sticla' },
+      { name: 'Piele', swatch: 'piele' },
+      { name: 'Acril și plastic', swatch: 'plexiglas' },
     ],
   },
 ]
 
-// Links on their own line get a 44px tap target
-const standaloneLink = `${textLink} inline-block py-3`
-
-function PriceColumn({
-  title,
-  intro,
-  className = '',
-  children,
-}: {
-  title: string
-  intro: React.ReactNode
-  className?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className={`flex flex-col ${className}`}>
-      <h3 className="text-lg sm:text-xl font-semibold text-zinc-900">
-        {title}
-      </h3>
-      <p className="mt-1 mb-4 text-sm text-zinc-600">{intro}</p>
-      {children}
-    </div>
-  )
-}
-
 function ServiciiPage() {
   return (
     <>
-      <PageHero
-        crumbs={[{ label: 'Servicii' }]}
-        title={
-          <>
-            Servicii și <Highlight>prețuri</Highlight> de tăiere și gravură
-            laser în Craiova
-          </>
-        }
-        intro={
-          <p>
-            Tăiere laser pe plexiglas, lemn și MDF, precum și gravură pe lemn,
-            sticlă și piele, în atelierul nostru din Craiova.
-          </p>
-        }
-        chips={[
-          `Plăcuțe: ${plaquePricing.length} mărimi · de la ${formatLei(PLAQUE_MIN_PRICE)}`,
-          `Plexiglas ${formatLei(ACRYLIC_PRICE_PER_CM2)}/cm²`,
-        ]}
-        whatsappMessage={WHATSAPP_MESSAGE}
-        media={[
-          {
-            name: '/img/products/placuta-adresa-plexiglas-negru-auriu-3',
-            alt: 'Plăcuță de adresă din plexiglas negru lucios cu pictogramă de casă și text auriu',
-          },
-        ]}
-      />
+      <PriceHero />
 
-      <Section id="preturi">
-        <SectionHeader title="Prețuri" />
-        {/* Tablets: the two fixed-price columns side by side, the on-request
-            list below them at full width. */}
-        <div className="grid gap-9 md:grid-cols-2 md:gap-x-8 lg:grid-cols-3">
-          <PriceColumn
-            title="Plăcuțe de adresă"
-            intro="Plexiglas pe 2 straturi: fundal și litere sau cifre aplicate."
-          >
-            <div className="overflow-hidden rounded-2xl border border-paper-line">
-              <table className="w-full text-left">
-                <caption className="sr-only">
-                  Prețuri plăcuțe de adresă din plexiglas, pe mărimi
-                </caption>
-                <thead className="bg-paper text-xs uppercase tracking-wider text-zinc-600">
-                  <tr>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">
-                      Mărime
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-2.5 text-right font-semibold"
-                    >
-                      Preț
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-paper-line">
-                  {sortedPlaquePricing.map((item) => (
-                    <tr key={item.size}>
-                      <th
-                        scope="row"
-                        className="whitespace-nowrap px-4 py-2.5 font-medium text-zinc-900"
-                      >
-                        {item.size}
-                      </th>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right text-lg font-bold text-zinc-900">
-                        {formatLei(item.price)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-sm text-zinc-600">
-              Prețul include ambele straturi, tăierea și gravarea textului.
-              Logo sau design propriu: preț prin ofertă.
+      <Section className="max-sm:pt-10">
+        <SectionHeader
+          className="max-sm:mb-6"
+          title="Prețuri pe mărimi și exemple de calcul"
+          intro={
+            // One passage that answers "cât costă" by itself, from the price data
+            <p>
+              La atelierul LaserCraft din Craiova, o plăcuță de adresă din plexiglas costă între{' '}
+              {formatAmount(PLAQUE_MIN_PRICE)} și {formatLei(plaqueMax)}, în funcție de mărime, iar
+              piesele din plexiglas la comandă, tăiate sau gravate, {RATE}. Pentru lemn, MDF, litere
+              volumetrice și gravură pe alte materiale, prețul îl stabilim prin ofertă gratuită.
             </p>
-            {/* Same as on /placute-adresa: the message starts with the size. */}
-            <a
-              href={whatsappHref(`${PLAQUE_MESSAGE} Mărimea dorită: `)}
-              target="_blank"
-              rel="noopener"
-              data-placement="price-table"
-              className={buttonClass('primary', 'md', 'mt-4 w-full sm:w-auto sm:self-start')}
-            >
-              <WhatsAppIcon className="w-5 h-5 shrink-0" />
-              Comandați pe WhatsApp
-            </a>
-            <p className="mt-1 text-sm">
+          }
+        />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-14">
+          <PriceTable
+            title="Plăcuțe de adresă"
+            intro="Plexiglas pe 2 straturi: textul decupat în placa din față, altă culoare în spate."
+            photo={{
+              image: '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
+              alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii, prinsă cu distanțiere din inox',
+            }}
+            caption="Prețuri plăcuțe de adresă din plexiglas, pe mărimi"
+            column="Mărime"
+            rows={plaqueSizes.map((size) => ({
+              label: size.size,
+              price: formatLei(size.price),
+              cm: size.cm,
+              link: { to: '/placute-adresa', hash: plaqueAnchor(size) },
+            }))}
+          >
+            <p>
+              Prețul include ambele straturi, tăierea, textul și distanțierele. Logo sau design
+              propriu: preț prin ofertă.
+            </p>
+            <p className="mt-1 flex flex-wrap gap-x-6">
               <Link to="/placute-adresa" className={standaloneLink}>
                 Modele de plăcuțe de adresă din plexiglas
               </Link>
+              <a
+                href={whatsappHref(`${PLAQUE_MESSAGE} Mărimea dorită: `)}
+                target="_blank"
+                rel="noopener"
+                data-placement="price-table"
+                className={`${standaloneLink} items-center gap-1.5`}
+              >
+                <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                Comandați pe WhatsApp
+              </a>
             </p>
-          </PriceColumn>
+          </PriceTable>
 
-          <PriceColumn
+          <PriceTable
             title="Tăiere și gravură pe plexiglas"
-            intro="Piese la comandă, în orice formă, calculate pe suprafață."
+            intro={`Piese la comandă, în orice formă: ${RATE}, calculat pe dreptunghiul în care încape piesa.`}
+            photo={{
+              image: '/img/products/ornament-craciun-inima-geometrica-roz',
+              alt: 'Inimă geometrică din plexiglas roz, cu zeci de triunghiuri decupate laser',
+              position: '50% 52%',
+            }}
+            caption="Exemple de preț pentru piese din plexiglas la comandă"
+            column="Dimensiuni"
+            rows={cutExamples.map((item) => ({
+              label: `${item.width}\u00a0×\u00a0${item.height}\u00a0cm`,
+              note: item.label,
+              price: `≈\u00a0${formatLei(item.price)}`,
+              cm: [item.width, item.height],
+              link: { to: '/taiere-laser-plexiglas', hash: cutAnchor(item) },
+            }))}
           >
-            <RateCard
-              dark
-              label="Preț pe suprafață"
-              value={formatAmount(ACRYLIC_PRICE_PER_CM2)}
-              unit="lei / cm²"
-              note={`Exemplu: ${ACRYLIC_EXAMPLE}`}
-            />
-            <CheckList
-              className="mt-4 text-sm"
-              items={[
-                'Plexiglas transparent, colorat sau oglindă',
-                'Reduceri pentru cantități mari',
-              ]}
-            />
-            <p className="mt-1 text-sm">
+            <p>
+              Plexiglas transparent, colorat sau oglindă, cu reduceri pentru cantități mari. Prețul
+              final vi-l confirmăm în oferta gratuită.
+            </p>
+            <p className="mt-1">
               <Link to="/taiere-laser-plexiglas" className={standaloneLink}>
                 Prețuri și detalii pentru tăierea plexiglasului
               </Link>
             </p>
-          </PriceColumn>
-
-          <PriceColumn
-            title={onRequestColumn.title}
-            intro={onRequestColumn.intro}
-            className="md:col-span-2 lg:col-span-1"
-          >
-            {/* The rows fill the clipped list, so their focus ring is drawn
-                inside (two-tone like the global one) and follows the corners.
-                `!` because the global :focus-visible rule is unlayered. */}
-            <ul className="divide-y divide-paper-line overflow-hidden rounded-2xl border border-paper-line [&>li:first-child>a]:rounded-t-2xl [&>li:last-child>a]:rounded-b-2xl">
-              {onRequest.map((row) => (
-                <li key={row.label}>
-                  <Link
-                    {...row.link}
-                    className="group flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-paper focus-visible:outline-offset-[-4px]! focus-visible:shadow-[inset_0_0_0_2px_var(--color-slate-900)]!"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-zinc-900 group-hover:text-amber-800">
-                        {row.label}
-                      </span>
-                      {/* A starting price reads as a price, as on the tiles */}
-                      <span
-                        className={`block text-sm ${
-                          row.priced ? 'font-semibold text-amber-800' : 'text-zinc-600'
-                        }`}
-                      >
-                        {row.hint}
-                      </span>
-                    </span>
-                    <Icon
-                      name="chevronRight"
-                      className="w-5 h-5 shrink-0 text-amber-600"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-sm">
-              <Link to="/magazin" className={standaloneLink}>
-                Globuri și cadouri la preț fix, în magazinul online
-              </Link>
-            </p>
-          </PriceColumn>
+          </PriceTable>
         </div>
       </Section>
 
       <Section tone="muted">
-        <SectionHeader title="Produse personalizate din plexiglas și lemn" />
-        {/* 4 tiles: one row on desktop instead of 3 + 1 */}
-        <ProductTiles products={productTiles} columns={4} />
+        <SectionHeader
+          title="Produse personalizate din plexiglas și lemn"
+          intro={<p>Preț fix pe bucată. La produsele cu nume, numele este inclus în preț.</p>}
+          className="mb-0! sm:mb-0!"
+        />
+        {/* Phones: one row to swipe, cut off at the edge so that it shows */}
+        <ul className="-mx-4 mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-9 sm:grid sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
+          {shelf.map((product) => (
+            <li key={product.slug} className="w-[40vw] max-w-44 shrink-0 snap-start sm:w-auto sm:max-w-none">
+              <ShelfItem
+                product={product}
+                sizes="(min-width: 1280px) 186px, (min-width: 1024px) 15vw, (min-width: 640px) 31vw, 40vw"
+              />
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 sm:mt-6">
+          <Link to="/magazin" className={standaloneLink}>
+            Globuri și cadouri la preț fix, în magazinul online
+          </Link>
+        </p>
       </Section>
+
+      <WoodCutting />
 
       <Section>
-        {/* scroll-mt: the anchor has no section padding above it, so it
-            would otherwise land flush under the sticky header. */}
-        <div
-          id="taiere-laser-lemn"
-          className="grid scroll-mt-12 gap-6 lg:grid-cols-2 lg:items-center lg:gap-12"
-        >
-          <div>
-            <SectionHeader
-              title="Tăiere laser lemn, MDF, piele și textile"
-              intro={
-                <p>
-                  Decupaje în lemn, placaj și MDF pentru decorațiuni, litere și
-                  tablouri, în atelierul nostru din Craiova. Prețul se
-                  stabilește prin ofertă, după material, dimensiuni și
-                  cantitate.
-                </p>
-              }
-              className="mb-0!"
-            />
-            <CheckList items={woodFeatures} columns={2} className="mt-5" />
-          </div>
-          <div className="aspect-[3/2] overflow-hidden rounded-2xl bg-zinc-100">
-            <ResponsiveImage
-              name="/img/products/globuri-lemn-taiate-laser"
-              alt="Globuri din lemn tăiate laser: „Craiova” cu brad dantelat, din placaj natural, și „Nicolas”, din lemn baițuit, cu nume și desen gravate"
-              sizes="(min-width: 1280px) 584px, (min-width: 1024px) 46vw, 100vw"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </div>
-
-        <div className="mt-12 sm:mt-16">
-          <Eyebrow>Alte servicii laser</Eyebrow>
-          <ul className="mt-4 grid gap-4 sm:gap-5 lg:grid-cols-2">
-            {serviceCards.map((card) => (
-              <li key={card.id} id={card.id} className="scroll-mt-12">
-                <article className="group relative flex h-full flex-col rounded-2xl border border-zinc-200 bg-white p-4 transition-[border-color,box-shadow] hover:border-amber-300 hover:shadow-lg hover:shadow-amber-500/10 sm:p-5">
-                  <div className="flex items-center gap-4">
-                    <div className="aspect-video w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:w-36">
-                      <ResponsiveImage
-                        name={card.image}
-                        alt={card.alt}
-                        sizes="144px"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <h2 className="text-lg sm:text-xl font-bold leading-snug text-zinc-900">
-                      <Link
-                        to={card.to}
-                        className="after:absolute after:inset-0 after:rounded-2xl group-hover:text-amber-800"
-                      >
-                        {card.title}
-                      </Link>
-                    </h2>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-                    {card.description}
+        <ul className="grid gap-x-8 gap-y-8 lg:grid-cols-3">
+          {services.map((service) => (
+            <li key={service.to} id={service.id} className="scroll-mt-12 max-lg:[&:not(:last-child)]:border-b max-lg:[&:not(:last-child)]:border-paper-line max-lg:[&:not(:last-child)]:pb-8">
+              <article className="group relative grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 sm:gap-x-7 lg:flex lg:h-full lg:flex-col">
+                <div className="relative aspect-[4/5] self-start overflow-hidden rounded-xl bg-slate-900 sm:aspect-[4/3] lg:self-auto">
+                  <ResponsiveImage
+                    name={service.image}
+                    alt={service.alt}
+                    sizes="(min-width: 1280px) 384px, (min-width: 1024px) 31vw, (min-width: 640px) 40vw, 60vw"
+                    style={{ objectPosition: service.position }}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-amber-400 to-orange-500 transition-transform duration-500 ease-out group-focus-within:scale-x-100 group-hover:scale-x-100"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-col lg:mt-5 lg:flex-1">
+                  <h2 className="text-xl leading-tight font-bold [overflow-wrap:anywhere] text-zinc-900 sm:text-2xl">
+                    <Link
+                      to={service.to}
+                      className="after:absolute after:inset-0 after:rounded-xl group-hover:text-amber-800"
+                    >
+                      {service.title}
+                    </Link>
+                  </h2>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-zinc-600 sm:mt-2 sm:text-base">
+                    {service.text}
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {card.facts.map((fact) => (
-                      <Chip key={fact}>{fact}</Chip>
-                    ))}
-                  </div>
-                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-amber-800">
-                    {card.cue}
-                    <Icon name="chevronRight" className="w-4 h-4" />
-                  </span>
-                </article>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  <p className="mt-1.5 text-[15px] font-semibold text-zinc-900 sm:mt-2">
+                    {service.facts}
+                  </p>
+                  <p
+                    aria-hidden="true"
+                    className="mt-auto flex items-center gap-1.5 pt-2.5 text-sm font-semibold text-amber-800"
+                  >
+                    {service.cue}
+                    <Icon name="arrowRight" className="h-4 w-4 shrink-0" />
+                  </p>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section tone="muted">
-        <SectionHeader title="Materiale prelucrate" />
-        <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+        <SectionHeader title="Materiale prelucrate" className="mb-6! sm:mb-9!" />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-10 lg:gap-x-16">
           {materials.map((group) => (
             <div key={group.title}>
-              <h3 className="font-semibold text-zinc-900">{group.title}</h3>
-              <ul className="mt-3 flex flex-wrap gap-2">
+              <h3 className="font-semibold text-zinc-900 sm:text-lg">{group.title}</h3>
+              <ul className="mt-3 divide-y divide-paper-line border-y border-paper-line">
                 {group.items.map((item) => (
-                  <li key={item}>
-                    <Chip>{item}</Chip>
+                  <li key={item.name} className="flex items-center gap-3.5 py-1.5 sm:gap-4 sm:py-2.5">
+                    <span aria-hidden="true" className={`swatch swatch-${item.swatch}`} />
+                    <span className="min-w-0 flex-1 leading-snug text-zinc-900 sm:text-lg">
+                      {item.name}
+                    </span>{' '}
+                    {item.mm && (
+                      <span className="max-w-[46%] text-right text-sm text-zinc-600">
+                        grosime max.{' '}
+                        <span className="font-display text-xl leading-none font-bold whitespace-nowrap text-zinc-900 sm:text-2xl">
+                          {item.mm}&nbsp;mm
+                        </span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -584,16 +450,121 @@ function ServiciiPage() {
         </div>
       </Section>
 
-      <OrderBlock
+      <OrderTicket
         title="Cereți o ofertă pentru proiectul dumneavoastră"
-        intro={
-          <p>
-            Vă trimitem prețul și termenul de execuție. La nevoie, avem{' '}
-            {URGENT}.
-          </p>
-        }
-        whatsappMessage={WHATSAPP_MESSAGE}
+        intro={<>Vă trimitem prețul și termenul de execuție. La nevoie, avem {URGENT}.</>}
+        whatsappMessage={SERVICES_WHATSAPP_MESSAGE}
+        brief
       />
     </>
+  )
+}
+
+// Links on their own line get a 44px tap target
+const standaloneLink = `${textLink} inline-flex min-h-11 items-center`
+
+type PriceTableRow = {
+  label: string
+  note?: string
+  price: string
+  // Drawn as a small rectangle, the rows of a table at one scale
+  cm: readonly number[]
+  link: { to: ProductPath; hash: string }
+}
+
+// Every row starts the order it prices: the link carries the size, and the
+// form on the other page opens with it (useAnchorChoice). Without JavaScript it
+// still opens the right page.
+function PriceTable({
+  title,
+  intro,
+  photo,
+  caption,
+  column,
+  rows,
+  children,
+}: {
+  title: string
+  intro: string
+  photo: { image: ImageName; alt: string; position?: string }
+  caption: string
+  column: string
+  rows: PriceTableRow[]
+  children: React.ReactNode
+}) {
+  const largest = Math.max(...rows.flatMap((row) => row.cm))
+  return (
+    <div>
+      <div className="mb-4 flex items-center gap-4 sm:gap-5">
+        <ResponsiveImage
+          name={photo.image}
+          alt={photo.alt}
+          sizes="(min-width: 640px) 128px, 96px"
+          style={{ objectPosition: photo.position }}
+          className="h-24 w-24 shrink-0 rounded-xl object-cover ring-1 ring-paper-line sm:h-32 sm:w-32"
+        />
+        <div className="min-w-0">
+          <h3 className="text-lg leading-snug font-semibold text-zinc-900 sm:text-xl">{title}</h3>
+          <p className="mt-1 leading-snug text-zinc-600 sm:leading-relaxed">{intro}</p>
+        </div>
+      </div>
+      {/* Scrolls instead of cutting the prices when the text is enlarged */}
+      <div className="overflow-x-auto rounded-2xl border border-paper-line">
+        <table className="w-full text-left">
+          <caption className="sr-only">{caption}</caption>
+          <thead className="bg-paper text-sm text-zinc-600">
+            <tr>
+              <th scope="col" className="px-4 py-2.5 font-semibold sm:px-5">
+                {column}
+              </th>
+              <th scope="col" className="px-4 py-2.5 text-right font-semibold sm:px-5">
+                Preț
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-paper-line">
+            {rows.map((row) => (
+              <tr key={row.label} className="transition-colors has-[a:hover]:bg-amber-50">
+                <th scope="row" className="p-0 font-normal">
+                  <Link
+                    {...row.link}
+                    className="group flex min-h-14 items-center gap-3.5 py-2 pl-[16px] focus-visible:outline-offset-[-3px]! sm:pl-[20px]"
+                  >
+                    <span aria-hidden="true" className="flex h-8 w-9 shrink-0 items-center max-[21.25rem]:hidden">
+                      <span
+                        className="block rounded-[2px] border border-orange-600 bg-amber-400/25"
+                        style={{
+                          width: `${(row.cm[0] / largest) * 100}%`,
+                          height: `${((row.cm[1] / largest) * 9 * 100) / 8}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block whitespace-nowrap ${textLink}`}>{row.label}</span>{' '}
+                      {row.note && (
+                        <span className="mt-0.5 block text-sm leading-snug text-zinc-600">
+                          {row.note}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                </th>
+                <td className="p-0 text-right">
+                  {/* A tap on the price does the same; the keyboard stops once a row */}
+                  <Link
+                    {...row.link}
+                    tabIndex={-1}
+                    className="flex min-h-14 items-center justify-end px-[16px] font-display text-[min(1.25rem,7vw)] font-bold whitespace-nowrap text-zinc-900 sm:px-[20px] sm:text-2xl"
+                  >
+                    {row.price}
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 text-[15px] leading-relaxed text-zinc-600">{children}</div>
+    </div>
   )
 }

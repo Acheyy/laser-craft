@@ -62,7 +62,7 @@ const productData: ProductData[] = [
     hint: `de la ${formatLei(PLAQUE_MIN_PRICE)}`,
     description: 'Plexiglas pe 2 straturi, 4 mărimi standard.',
     image: '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
-    alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii volumetrice',
+    alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii',
     group: 'home',
     whatsappMessage: 'Bună ziua! Aș dori o plăcuță de adresă din plexiglas.',
     whatsappHint: 'Vă trimit mărimea, textul de pe plăcuță și culorile dorite.',

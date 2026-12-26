@@ -50,9 +50,9 @@ export function ContactActions({
         href={whatsappHref(message)}
         target="_blank"
         rel="noopener"
-        className={buttonClass('primary', size)}
+        className={buttonClass('primary', size, 'max-[343px]:px-1!')}
       >
-        <WhatsAppIcon className="w-5 h-5" />
+        <WhatsAppIcon className="w-5 h-5 shrink-0" />
         <span className={stacked ? '' : 'sm:hidden'}>
           {stacked ? 'Scrieți-ne pe WhatsApp' : 'WhatsApp'}
         </span>
@@ -60,7 +60,7 @@ export function ContactActions({
       </a>
       <a
         href={PHONE_HREF}
-        className={buttonClass(dark ? 'outlineDark' : 'outlineLight', size)}
+        className={buttonClass(dark ? 'outlineDark' : 'outlineLight', size, 'max-[343px]:px-1!')}
       >
         <Icon name="phone" className="w-5 h-5" />
         <span className={stacked ? '' : 'sm:hidden'}>

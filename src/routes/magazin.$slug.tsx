@@ -1,12 +1,15 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { useEffect } from 'react'
-import { Icon } from '~/components/Icon'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { Icon, WhatsAppIcon } from '~/components/Icon'
 import { NotFound } from '~/components/NotFound'
-import { ResponsiveImage } from '~/components/ResponsiveImage'
-import { AddToCartForm, ShopCard, ShopFacts, ShopToast, midSentence } from '~/components/Shop'
-import { Chip, Container, Section, SectionHeader, textLink } from '~/components/ui'
+import { ProductPhoto } from '~/components/ProductPhoto'
+import { NameDialog, OrderForm, ShopCard, ShopFacts, ShopToast } from '~/components/Shop'
+import { SizeDrawing } from '~/components/SizeDrawing'
+import { Container, Section, SectionHeader, textLink, textLinkDark } from '~/components/ui'
+import { whatsappHref } from '~/data/business'
 import images from '~/data/images.gen.json'
-import { getProduct } from '~/data/products'
+import { shopWhatsappMessage } from '~/data/products'
 import {
   type ShopProduct,
   formatPrice,
@@ -141,7 +144,6 @@ export const Route = createFileRoute('/magazin/$slug')({
 function ProductPage() {
   const { product } = Route.useLoaderData()
   const category = getShopCategory(product.category)
-  const landing = getProduct(category.landing)
   const field = product.personalization
   const { material, color } = materialAndColor(product)
 
@@ -169,25 +171,34 @@ function ProductPage() {
       : []),
   ]
 
-  const chips = [
+  // One line under the price; the table below has each fact on its own
+  const meta = [
     capitalize(product.finish),
     formatSize(product.size),
-    ...(product.layers ? ['Pe două straturi'] : []),
-    ...(product.stand ? ['Cu suport'] : []),
-    ...(product.hangs ? ['Cu orificiu de agățare'] : []),
+    ...(product.layers ? ['pe două straturi'] : []),
+    ...(product.stand ? ['cu suport'] : []),
+    ...(product.hangs ? ['cu orificiu de agățare'] : []),
   ]
+
+  const details = (
+    <div className="space-y-3 leading-relaxed text-zinc-700">
+      {product.details.map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+    </div>
+  )
+
+  const photo = useRef<HTMLDivElement>(null)
+  const [naming, setNaming] = useState<ShopProduct | null>(null)
 
   return (
     <>
       <section className="relative overflow-hidden bg-slate-900">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-cutbed" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-amber-500/10 blur-3xl"
-        />
-        <Container className="relative py-5 sm:py-10 lg:py-14">
+        <Container className="relative pt-3.5 pb-6 sm:py-8 lg:py-12">
           <nav aria-label="Cale de navigare">
-            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
+            {/* One line: a long product name is cut here, the H1 has it whole. */}
+            <ol className="flex items-center gap-x-2 text-sm whitespace-nowrap text-zinc-400">
               <li>
                 <Link to="/" className="-my-3 inline-block py-3 hover:text-amber-300">
                   Acasă
@@ -201,30 +212,25 @@ function ProductPage() {
               </li>
               <li className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true">›</span>
-                <span aria-current="page" className="text-zinc-200">
+                <span aria-current="page" className="truncate text-zinc-200">
                   {product.name}
                 </span>
               </li>
             </ol>
           </nav>
 
-          <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:gap-16">
-            {/* Portrait photos: capped on phones so the name and the price
-                still show in the first screen. */}
-            <ResponsiveImage
-              name={product.image}
-              alt={product.alt}
-              sizes="(min-width: 1280px) 480px, (min-width: 1024px) 416px, (min-width: 640px) 380px, calc(100vw - 32px)"
-              priority
-              className="mx-auto h-auto max-h-[55vh] w-auto max-w-full rounded-2xl ring-1 ring-white/10 lg:max-h-none lg:w-full"
-            />
+          <div className="mt-3 grid gap-3.5 sm:mt-5 sm:gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:gap-16">
+            {/* Keyed: an open enlarged photo doesn't outlive its product */}
+            <ProductPhoto key={product.slug} product={product} ref={photo} />
 
-            <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold text-white text-balance sm:text-4xl lg:text-[2.5rem] lg:leading-[1.1]">
+            {/* On phones the form comes right after the price: the visitor sees
+                what to do without scrolling. */}
+            <div className="flex min-w-0 flex-col">
+              <h1 className="text-2xl leading-[1.15] font-extrabold text-white text-balance sm:text-4xl lg:text-5xl lg:leading-[1.08]">
                 {product.name}
               </h1>
-              <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                <span className="text-3xl font-extrabold tracking-tight text-amber-300 sm:text-4xl">
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 sm:mt-3">
+                <span className="font-display text-3xl leading-tight font-bold text-amber-300 sm:text-4xl">
                   {formatPrice(product)}
                 </span>
                 <span className="text-zinc-300">
@@ -232,17 +238,27 @@ function ProductPage() {
                   {field?.required && ', cu numele inclus'}
                 </span>
               </p>
-              <p className="mt-3 leading-relaxed text-zinc-300 sm:text-lg">{product.summary}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {chips.map((chip) => (
-                  <Chip key={chip} dark>
-                    {chip}
-                  </Chip>
-                ))}
+              <div className="max-lg:order-1 max-lg:mt-5 lg:mt-4">
+                <p className="leading-relaxed text-zinc-200 sm:text-lg">{product.summary}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-zinc-400">{meta.join(' · ')}</p>
               </div>
-              <div className="mt-6 rounded-2xl bg-white p-4 shadow-xl shadow-slate-950/30 sm:p-6 lg:max-w-lg">
-                <AddToCartForm key={product.slug} product={product} />
+              <div className="mt-3 rounded-2xl bg-white p-4 text-zinc-900 shadow-xl shadow-slate-950/30 sm:mt-6 sm:p-6 lg:max-w-lg">
+                <OrderForm key={product.slug} product={product} flyFrom={photo} />
               </div>
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[15px] text-zinc-300 max-lg:order-2">
+                Aveți o întrebare?{' '}
+                <a
+                  // The same question as the header and the bottom bar send here
+                  href={whatsappHref(shopWhatsappMessage(product))}
+                  target="_blank"
+                  rel="noopener"
+                  data-placement="product-question"
+                  className={`inline-flex min-h-11 items-center gap-1.5 ${textLinkDark}`}
+                >
+                  <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                  Scrieți-ne pe WhatsApp
+                </a>
+              </p>
             </div>
           </div>
         </Container>
@@ -255,58 +271,71 @@ function ProductPage() {
       <Section>
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
-            <SectionHeader title="Detalii" className="mb-5! sm:mb-6!" />
+            <SectionHeader title="Detalii" className="mb-4! sm:mb-6!" />
             <dl className="divide-y divide-paper-line border-y border-paper-line">
               {facts.map(([label, value]) => (
-                <div key={label} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                <div
+                  key={label}
+                  className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]"
+                >
                   <dt className="text-zinc-600">{label}</dt>
                   <dd className="font-semibold text-zinc-900">{value}</dd>
                 </div>
               ))}
             </dl>
-            <div className="mt-6 space-y-3 leading-relaxed text-zinc-700">
-              {product.details.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
+            {!product.sizeUnclear && <div className="mt-6">{details}</div>}
+          </div>
+          {product.sizeUnclear ? (
+            <div>
+              <SectionHeader title="Descriere" className="mb-4! sm:mb-6!" />
+              {details}
             </div>
-          </div>
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 sm:p-6 lg:self-start">
-            <h2 className="text-xl font-bold text-zinc-900 sm:text-2xl">Bine de știut</h2>
-            <ShopFacts className="mt-4 text-[15px]" />
-            <p className="mt-5 text-[15px] leading-relaxed text-zinc-700">
-              Alte modele, la comandă:{' '}
-              <Link to={category.landing} className={textLink}>
-                {midSentence(landing.label)}
-              </Link>
-              .
-            </p>
-          </div>
+          ) : (
+            <div>
+              <SectionHeader title="Cât de mare este" className="mb-4! sm:mb-6!" />
+              <SizeDrawing product={product} />
+            </div>
+          )}
         </div>
       </Section>
 
       <Section tone="muted">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:mb-8">
-          <SectionHeader title="Alte produse" className="mb-0!" />
+        <SectionHeader title="Bine de știut" className="mb-5! sm:mb-7!" />
+        <ShopFacts />
+        <p className="mt-6">
+          <Link to={category.landing} className={`inline-block py-2.5 ${textLink}`}>
+            {category.landingLabel}
+          </Link>
+        </p>
+      </Section>
+
+      <Section>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 sm:mb-9">
+          <SectionHeader title="Alte produse" className="mb-0! sm:mb-0!" />
           <Link
             to="/magazin"
+            hash={product.category}
             className={`inline-flex min-h-11 items-center gap-1.5 ${textLink}`}
           >
             Toate produsele
             <Icon name="arrowRight" className="w-4 h-4" />
           </Link>
         </div>
-        <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 lg:grid-cols-4">
           {relatedProducts(product).map((related) => (
             <li key={related.slug}>
               <ShopCard
                 product={related}
                 sizes="(min-width: 1280px) 290px, (min-width: 1024px) 23vw, calc(50vw - 22px)"
+                // Synchronous, see NameDialog
+                onChooseName={(product) => flushSync(() => setNaming(product))}
               />
             </li>
           ))}
         </ul>
       </Section>
 
+      <NameDialog product={naming} onClose={() => setNaming(null)} />
       <ShopToast />
     </>
   )

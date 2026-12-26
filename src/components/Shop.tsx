@@ -1,13 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import * as React from 'react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Icon, WhatsAppIcon } from '~/components/Icon'
+import { Icon } from '~/components/Icon'
 import { QuantityStepper } from '~/components/QuantityStepper'
 import { ResponsiveImage } from '~/components/ResponsiveImage'
 import { CheckList, buttonClass, textLink } from '~/components/ui'
-import { DELIVERY, RESPONSE_TIME, URGENT, formatLei, whatsappHref } from '~/data/business'
-import { shopWhatsappMessage } from '~/data/products'
-import { type Personalization, type ShopProduct, formatPrice, formatSize } from '~/data/shop'
+import { DELIVERY, RESPONSE_TIME, URGENT, formatLei } from '~/data/business'
+import { type ShopProduct, formatPrice, formatSize } from '~/data/shop'
 import {
   MAX_QUANTITY,
   addToCart,
@@ -19,7 +18,7 @@ import {
 } from '~/utils/cart'
 
 // Shared UI of the shop: the product card, the product page's order form, the
-// name window of /magazin, the "added to cart" toast and the product pages'
+// name window, the order form it shares with the product pages, the "added to cart" toast and the product pages'
 // facts list.
 
 const capitalize = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
@@ -155,7 +154,7 @@ export function ShopToast({ belowBar = false }: { belowBar?: boolean }) {
 // Shop tile for /magazin and "Alte produse". The name is the link, and its
 // ::after layer makes the whole card the tap target; the button sits above
 // that layer. Products with a name can't be added straight away: their button
-// opens the name window (onChooseName, /magazin) or, where the page has none,
+// opens the name window (onChooseName) or, where the page has none,
 // leads to the product page, as it also does without JavaScript. The globes
 // with a city open the window too; elsewhere they are added as on the photo.
 //
@@ -180,11 +179,9 @@ export function ShopCard({
   const field = product.personalization
   const asksText = !!field && (field.required || !!onChooseName)
   const askLabel = field?.required ? 'Scrieți numele' : 'Scrieți orașul'
-  const cart = useCart()
-  const inCart = cartCount(cart.filter((item) => item.slug === product.slug))
   const photoRef = useRef<HTMLDivElement>(null)
 
-  const actionClass = `relative z-10 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-transparent px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
+  const actionClass = `relative z-10 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-transparent px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-[0.97] max-[343px]:gap-1.5 max-[343px]:px-2 max-[319px]:gap-1 max-[319px]:px-1 max-[319px]:text-[13px] ${
     dark
       ? 'bg-white text-slate-950 hover:bg-amber-300'
       : 'bg-slate-900 text-white hover:bg-slate-700'
@@ -210,14 +207,7 @@ export function ShopCard({
           aria-hidden="true"
           className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-amber-400 to-orange-500 transition-transform duration-500 ease-out group-focus-within:scale-x-100 group-hover:scale-x-100"
         />
-        {/* Empty on the server and until the cart is read, so it never
-            shifts anything. */}
-        {inCart > 0 && (
-          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-amber-400 py-1 pl-2 pr-2.5 text-xs font-bold text-slate-950">
-            <Icon name="check" strokeWidth={3} className="h-3.5 w-3.5" />
-            {inCart} în coș
-          </span>
-        )}
+        <InCartBadge slug={product.slug} className="top-2.5 left-2.5" />
       </div>
       <div className="@container flex flex-1 flex-col pt-3 sm:pt-4">
         <h3
@@ -300,10 +290,26 @@ export function ShopCard({
   )
 }
 
+// How many pieces of a product are in the cart, on its photo. Empty on the
+// server and until the cart is read, so it never shifts anything.
+export function InCartBadge({ slug, className }: { slug: string; className: string }) {
+  const cart = useCart()
+  const inCart = cartCount(cart.filter((item) => item.slug === slug))
+  if (!inCart) return null
+  return (
+    <span
+      className={`absolute inline-flex items-center gap-1 rounded-full bg-amber-400 py-1 pl-2 pr-2.5 text-xs font-bold whitespace-nowrap text-slate-950 ${className}`}
+    >
+      <Icon name="check" strokeWidth={3} className="h-3.5 w-3.5" />
+      {inCart} în coș
+    </span>
+  )
+}
+
 // The added piece travels to the cart in the header, so the eye learns where
 // it went. Decorative: the toast and the cart count carry the message, and
 // with reduced motion nothing moves.
-function flyToCart(photo: HTMLElement | null) {
+export function flyToCart(photo: HTMLElement | null) {
   const image = photo?.querySelector('img')
   const target = [...document.querySelectorAll<HTMLElement>('header [data-cart-link]')].find(
     (link) => link.offsetParent,
@@ -339,7 +345,7 @@ function flyToCart(photo: HTMLElement | null) {
 
 // --- Name window -----------------------------------------------------------
 
-// Orders a product with a name (or a city) without leaving the shop: a modal
+// Orders a product with a name (or a city) without leaving the page: a modal
 // <dialog>, so the browser supplies the focus trap, Esc and the return of
 // focus. It hangs from the top, clear of the phone keyboard, and only grows
 // downwards, so the button stays put as the names are listed.
@@ -431,12 +437,12 @@ export function NameDialog({
                 <Icon name="close" className="h-6 w-6" />
               </button>
             </div>
-            <NameForm
+            <OrderForm
               key={product.slug}
               product={product}
-              field={product.personalization}
-              onClose={close}
+              onDone={close}
               inCart={inCart}
+              className="mt-4 sm:mt-6"
             />
           </div>
         </div>
@@ -445,21 +451,33 @@ export function NameDialog({
   )
 }
 
-// The window's form, short enough to stay above a phone keyboard. Families
-// and classes order one piece per name, so after each add the field empties
-// and keeps focus, and the names already in the cart are listed under it,
-// where a typo is easy to see and to take out.
-function NameForm({
+// --- Order form ------------------------------------------------------------
+
+const quietLink =
+  'inline-flex min-h-11 items-center font-medium text-zinc-700 underline decoration-zinc-400 underline-offset-4 hover:text-zinc-900'
+
+// Shared by the name window and the product page, and short enough to stay
+// above a phone keyboard. Families and classes order one piece per name, so
+// after each add the field empties and keeps focus, and the names already in
+// the cart are listed under it, where a typo is easy to see and to take out.
+//
+// `onDone` closes the window ("Continuați cumpărăturile", or "Înapoi la coș"
+// with `inCart`); the product page passes none and links to the shop instead.
+// `flyFrom`: the photo an added piece flies from.
+export function OrderForm({
   product,
-  field,
-  onClose,
-  inCart,
+  onDone,
+  inCart = false,
+  flyFrom,
+  className = '',
 }: {
   product: ShopProduct
-  field: Personalization
-  onClose: () => void
-  inCart: boolean
+  onDone?: () => void
+  inCart?: boolean
+  flyFrom?: React.RefObject<HTMLElement | null>
+  className?: string
 }) {
+  const field = product.personalization
   const cart = useCart()
   const lines = cart.filter((item) => item.slug === product.slug)
   const [text, setText] = useState('')
@@ -472,21 +490,37 @@ function NameForm({
   const [lastKey, setLastKey] = useState({ id: 0, key: '' })
   const [full, setFull] = useState(false)
   const lastAdd = useRef(0)
+  // How the add button was pressed: focusing the field after a touch would
+  // open the phone keyboard over the confirmation.
+  const pointerType = useRef('')
+  const addRef = useRef<HTMLButtonElement>(null)
+  const cartRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const id = useId()
   const textId = `${id}-text`
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
 
+  // Whatever was typed before React took over the server's HTML
+  useEffect(() => {
+    if (inputRef.current?.value) setText(inputRef.current.value)
+    const pieces = formRef.current?.querySelector<HTMLInputElement>('input[inputmode="numeric"]')
+    setQuantity(Math.min(MAX_QUANTITY, Math.max(1, Number(pieces?.value) || 1)))
+  }, [])
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     const clean = normalizeText(text)
-    inputRef.current?.focus()
+    const touched = pointerType.current === 'touch'
+    pointerType.current = ''
+    if (!touched) inputRef.current?.focus()
     // The field is empty right after an add: the second half of a double tap
     // must not order another piece (or complain that the name is missing).
     if (!clean && Date.now() - lastAdd.current < 800) return
-    if (field.required && !clean) {
+    if (field?.required && !clean) {
+      inputRef.current?.focus()
       setError(true)
       say('')
       return
@@ -504,59 +538,83 @@ function NameForm({
     setLastKey((last) => ({ id: last.id + 1, key: line.key }))
     setText('')
     setQuantity(1)
+    if (added > 0 && flyFrom) flyToCart(flyFrom.current)
   }
 
   useLayoutEffect(() => {
     if (!lastKey.id) return
-    const chips = listRef.current?.children ?? []
     const index = lines.findIndex((item) => item.key === lastKey.key)
-    chips[index]?.scrollIntoView({ block: 'nearest' })
+    // The name's chip, or the whole confirmation where there are no names
+    const added = listRef.current ? listRef.current.children[index] : cartRef.current
+    added?.scrollIntoView({ block: 'nearest' })
   }, [lastKey.id])
 
   return (
-    <form onSubmit={submit} noValidate className="mt-4 sm:mt-6">
-      <label htmlFor={textId} className="block font-semibold">
-        {field.label}
-        {!field.required && <span className="font-normal text-zinc-600"> (opțional)</span>}
-      </label>
-      <input
-        ref={inputRef}
-        id={textId}
-        type="text"
-        value={text}
-        maxLength={field.maxLength}
-        placeholder={`ex.: ${field.example}`}
-        autoComplete="off"
-        autoCapitalize="words"
-        spellCheck={false}
-        enterKeyHint="done"
-        aria-invalid={error || undefined}
-        aria-describedby={error ? `${errorId} ${hintId}` : hintId}
-        onChange={(event) => {
-          setText(event.target.value)
-          setError(false)
-        }}
-        // A held Enter would submit over and over.
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && event.repeat) event.preventDefault()
-        }}
-        className={`mt-1.5 block min-h-12 w-full rounded-xl border bg-white px-4 text-base placeholder:text-zinc-500 ${
-          error ? 'border-red-600' : 'border-field-line hover:border-zinc-600'
-        }`}
-      />
-      {error && (
-        <p id={errorId} role="alert" className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-red-700">
-          <Icon name="close" strokeWidth={2.25} className="h-4 w-4 shrink-0" />
-          Scrieți {midSentence(field.label)}.
-        </p>
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      // Pressed before the page is ready, the button does nothing: a plain
+      // form would reload the page and lose the name.
+      method="dialog"
+      onPointerDown={(event) => {
+        pointerType.current = event.pointerType
+      }}
+      noValidate
+      className={className}
+    >
+      {field && (
+        <div className="mb-3.5">
+          <label htmlFor={textId} className="block font-semibold">
+            {field.label}
+            {!field.required && <span className="font-normal text-zinc-600"> (opțional)</span>}
+          </label>
+          <input
+            ref={inputRef}
+            id={textId}
+            type="text"
+            value={text}
+            maxLength={field.maxLength}
+            placeholder={`ex.: ${field.example}`}
+            autoComplete="off"
+            autoCapitalize="words"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-invalid={error || undefined}
+            aria-describedby={error ? `${errorId} ${hintId}` : hintId}
+            onChange={(event) => {
+              setText(event.target.value)
+              setError(false)
+            }}
+            // A held Enter would submit over and over.
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.repeat) event.preventDefault()
+            }}
+            className={`mt-1.5 block min-h-12 w-full rounded-xl border bg-white px-4 text-base placeholder:text-zinc-500 ${
+              error ? 'border-red-600' : 'border-field-line hover:border-zinc-600'
+            }`}
+          />
+          {error && (
+            <p id={errorId} role="alert" className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-red-700">
+              <Icon name="close" strokeWidth={2.25} className="h-4 w-4 shrink-0" />
+              Scrieți {midSentence(field.label)}.
+            </p>
+          )}
+          <p id={hintId} className="mt-1.5 text-sm leading-snug text-zinc-600">
+            {field.required
+              ? `Exact cum doriți să apară, cu diacritice (maximum ${characters(field.maxLength)}).`
+              : `Lăsați gol pentru „${field.example}”, ca în poză (maximum ${characters(field.maxLength)}).`}
+            {field.required && !onDone && (
+              <>
+                {' '}
+                Pentru mai multe nume, <span className="whitespace-nowrap">adăugați-le</span> pe
+                rând.
+              </>
+            )}
+          </p>
+        </div>
       )}
-      <p id={hintId} className="mt-1.5 text-sm leading-snug text-zinc-600">
-        {field.required
-          ? `Exact cum doriți să apară, cu diacritice (maximum ${characters(field.maxLength)}).`
-          : `Lăsați gol pentru „${field.example}”, ca în poză (maximum ${characters(field.maxLength)}).`}
-      </p>
 
-      <div className="mt-3.5 flex gap-2.5">
+      <div className="flex gap-2.5 max-[319px]:flex-col max-[319px]:items-start max-[319px]:*:w-full">
         <QuantityStepper
           value={quantity}
           onChange={(next) => {
@@ -566,15 +624,34 @@ function NameForm({
           label="Cantitate"
         />
         <button
+          ref={addRef}
           type="submit"
           // Keeps focus in the field, and so the phone keyboard open
           onMouseDown={(event) => event.preventDefault()}
           className={buttonClass('primary', 'md', 'min-w-0 flex-1 px-3! whitespace-nowrap')}
         >
-          <Icon name="bag" className="h-5 w-5 shrink-0" />
-          <span>
-            Adăugați<span className="max-[379px]:hidden"> în coș</span>
-          </span>
+          <Icon
+            name="bag"
+            className={`h-5 w-5 shrink-0 ${
+              quantity > 1 ? 'max-sm:hidden' : 'max-[339px]:hidden'
+            }`}
+          />
+          {/* With more pieces, their total takes the place of "în coș" on
+              phones, under the word on the narrowest ones: the button keeps
+              its size, so nothing moves. */}
+          {quantity > 1 ? (
+            <span className="tabular-nums max-[379px]:leading-tight">
+              Adăugați<span className="max-sm:hidden"> în coș</span>
+              <span className="max-[379px]:hidden"> · </span>
+              <span className="max-[379px]:block max-[379px]:text-sm">
+                {formatLei(product.price * quantity)}
+              </span>
+            </span>
+          ) : (
+            <span>
+              Adăugați<span className="max-[379px]:hidden"> în coș</span>
+            </span>
+          )}
         </button>
       </div>
 
@@ -588,44 +665,60 @@ function NameForm({
       )}
 
       {lines.length > 0 && (
-        <div className="mt-4 border-t border-paper-line pt-3">
-          <p id={`${id}-lines`} className="text-sm font-semibold">
-            În coș
-          </p>
-          {/* Two rows and the start of a third, so it shows there is more */}
-          <ul
-            ref={listRef}
-            aria-labelledby={`${id}-lines`}
-            className="relative mt-1.5 flex max-h-28 flex-wrap gap-2 overflow-y-auto"
-          >
-            {lines.map((item) => {
-              const name = item.text || field.example
-              return (
-                <li
-                  key={item.key}
-                  className="name-chip inline-flex items-center rounded-full bg-paper pl-3.5 text-[15px] ring-1 ring-inset ring-paper-line"
-                >
-                  <span className="[overflow-wrap:anywhere]">
-                    <span className="font-semibold">{name}</span>
-                    {item.quantity > 1 && <span className="text-zinc-600"> × {item.quantity}</span>}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeFromCart(item.key)
-                      setFull(false)
-                      say(`Scos din coș: ${name}`)
-                      inputRef.current?.focus()
-                    }}
-                    aria-label={`Scoateți din coș: ${name}`}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full text-zinc-500 transition-colors hover:text-zinc-900"
-                  >
-                    <Icon name="close" strokeWidth={2.25} className="h-4 w-4" />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+        <div ref={cartRef} className="mt-4 border-t border-paper-line pt-3">
+          {field ? (
+            <>
+              <p id={`${id}-lines`} className="text-sm font-semibold">
+                În coș
+              </p>
+              {/* Two rows and the start of a third, so it shows there is more */}
+              <ul
+                ref={listRef}
+                aria-labelledby={`${id}-lines`}
+                className="relative mt-1.5 flex max-h-28 flex-wrap gap-2 overflow-y-auto"
+              >
+                {lines.map((item) => {
+                  const name = item.text || field.example
+                  return (
+                    <li
+                      key={item.key}
+                      className="name-chip inline-flex items-center rounded-full bg-paper pl-3.5 text-[15px] ring-1 ring-inset ring-paper-line"
+                    >
+                      <span className="[overflow-wrap:anywhere]">
+                        <span className="font-semibold">{name}</span>
+                        {item.quantity > 1 && <span className="text-zinc-600"> × {item.quantity}</span>}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeFromCart(item.key)
+                          setFull(false)
+                          say(`Scos din coș: ${name}`)
+                          // The pressed button is gone. After a touch the
+                          // field would open the phone keyboard (unless it
+                          // is already up).
+                          const field = inputRef.current
+                          if (pointerType.current !== 'touch') field?.focus()
+                          else if (document.activeElement !== field) addRef.current?.focus()
+                        }}
+                        aria-label={`Scoateți din coș: ${name}`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-zinc-500 transition-colors hover:text-zinc-900"
+                      >
+                        <Icon name="close" strokeWidth={2.25} className="h-4 w-4" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          ) : (
+            <p className="name-chip flex items-center gap-2 text-[15px]">
+              <Icon name="check" strokeWidth={2.25} className="h-5 w-5 text-emerald-700" />
+              <span>
+                În coș: <span className="font-semibold">{cartCount(lines)}&nbsp;buc.</span>
+              </span>
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-x-6">
             {!inCart && (
               <Link to="/cos" className={`inline-flex min-h-11 items-center gap-1.5 ${textLink}`}>
@@ -633,206 +726,18 @@ function NameForm({
                 <Icon name="arrowRight" className="h-4 w-4" />
               </Link>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex min-h-11 items-center font-medium text-zinc-700 underline decoration-zinc-400 underline-offset-4 hover:text-zinc-900"
-            >
-              {inCart ? 'Înapoi la coș' : 'Continuați cumpărăturile'}
-            </button>
-          </div>
-        </div>
-      )}
-    </form>
-  )
-}
-
-// --- Product page form -----------------------------------------------------
-
-type Added = { label: string; name: boolean }
-
-// The product page's order form: the personalisation, the quantity and the
-// add button, with an inline confirmation. After a name is added the field is
-// emptied and, after a keyboard or mouse submit, keeps focus, since families
-// order one globe per name.
-export function AddToCartForm({ product }: { product: ShopProduct }) {
-  const field = product.personalization
-  const cart = useCart()
-  const [text, setText] = useState('')
-  const [quantity, setQuantity] = useState(1)
-  const [error, setError] = useState<string | null>(null)
-  const [added, setAdded] = useState<Added | null>(null)
-  // Spoken after "−" / "+" (focus stays on the button, so nothing else
-  // would say the new amount); not after the reset to 1 that follows an add.
-  const [quantityStatus, setQuantityStatus] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
-  const statusRef = useRef<HTMLDivElement>(null)
-  // How the add button was pressed: a touch refocus would reopen the phone
-  // keyboard over the confirmation.
-  const pointerType = useRef('')
-  const id = useId()
-  const textId = `${id}-text`
-  const hintId = `${id}-hint`
-  const errorId = `${id}-error`
-  const quantityId = `${id}-quantity`
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault()
-    const clean = normalizeText(text)
-    if (field?.required && !clean) {
-      setError(`Scrieți ${field.label.charAt(0).toLowerCase()}${field.label.slice(1)}.`)
-      inputRef.current?.focus()
-      return
-    }
-    const line = addToCart(product, clean, quantity)
-    setAdded({ label: addedLabel(product, line.text, quantity), name: !!field?.required })
-    setQuantity(1)
-    setQuantityStatus('')
-    if (field?.required) {
-      setText('')
-      if (pointerType.current !== 'touch') inputRef.current?.focus()
-    }
-    pointerType.current = ''
-    // On phones the confirmation would open under the bottom bar; html's
-    // scroll-padding keeps it clear. Nothing moves when it is already in view.
-    requestAnimationFrame(() => statusRef.current?.scrollIntoView({ block: 'nearest' }))
-  }
-
-  const changeQuantity = (next: number) => {
-    setQuantity(next)
-    setQuantityStatus(`Cantitate: ${next}. Total: ${formatLei(product.price * next)}.`)
-  }
-
-  return (
-    <form onSubmit={submit} noValidate className="space-y-5">
-      {field && (
-        <div>
-          <label htmlFor={textId} className="block font-semibold text-zinc-900">
-            {field.label}
-            {!field.required && (
-              <span className="font-normal text-zinc-600"> (opțional)</span>
-            )}
-          </label>
-          <input
-            ref={inputRef}
-            id={textId}
-            type="text"
-            value={text}
-            maxLength={field.maxLength}
-            placeholder={`ex.: ${field.example}`}
-            autoComplete="off"
-            // As in the cart: the name is cut exactly as typed, so no
-            // spell-check marks and no lower-case start. Autocorrect stays on,
-            // as it suggests the diacritics the hint asks for.
-            autoCapitalize="words"
-            spellCheck={false}
-            enterKeyHint="done"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${errorId} ${hintId}` : hintId}
-            onChange={(event) => {
-              setText(event.target.value)
-              if (error) setError(null)
-            }}
-            className={`mt-2 block min-h-12 w-full rounded-xl border bg-white px-4 text-base text-zinc-900 placeholder:text-zinc-500 ${
-              error ? 'border-red-600' : 'border-field-line hover:border-zinc-600'
-            }`}
-          />
-          {error && (
-            <p id={errorId} className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-red-700">
-              <Icon name="close" strokeWidth={2.25} className="w-4 h-4 shrink-0" />
-              {error}
-            </p>
-          )}
-          <p id={hintId} className="mt-2 text-sm leading-relaxed text-zinc-600">
-            {field.required
-              ? `Scrieți-l exact cum doriți să apară, cu diacritice (maximum ${characters(field.maxLength)}). Pentru mai multe nume, adăugați-le în coș pe rând.`
-              : `Lăsați gol pentru „${field.example}”, ca în poză (maximum ${characters(field.maxLength)}).`}
-          </p>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div>
-          <label htmlFor={quantityId} className="block font-semibold text-zinc-900">
-            Cantitate
-          </label>
-          <QuantityStepper
-            id={quantityId}
-            value={quantity}
-            onChange={changeQuantity}
-            className="mt-2"
-          />
-        </div>
-        <p className="pb-2.5 text-zinc-600">
-          Total:{' '}
-          <span className="text-lg font-bold text-zinc-900">
-            {formatLei(product.price * quantity)}
-          </span>
-        </p>
-      </div>
-
-      <p role="status" className="sr-only">
-        {quantityStatus}
-      </p>
-
-      <button
-        type="submit"
-        onPointerDown={(event) => {
-          pointerType.current = event.pointerType
-        }}
-        className={buttonClass('primary', 'lg', 'w-full')}
-      >
-        <Icon name="bag" className="w-5 h-5 shrink-0" />
-        Adăugați în coș
-      </button>
-
-      <div ref={statusRef} role="status">
-        {added && (
-          <div className="rounded-xl bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-950 ring-1 ring-inset ring-emerald-200">
-            <p className="flex gap-2">
-              <Icon
-                name="check"
-                strokeWidth={2.25}
-                className="mt-0.5 w-4 h-4 shrink-0 text-emerald-700"
-              />
-              <span>
-                Adăugat în coș: <strong className="font-semibold">{added.label}</strong>
-                {added.name && ' Pentru alt nume, scrieți-l mai sus și adăugați-l și pe el.'}
-              </span>
-            </p>
-            <div className="mt-1 flex flex-wrap gap-x-5 pl-6">
-              <Link
-                to="/cos"
-                className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-zinc-900 underline decoration-amber-500 decoration-2 underline-offset-4 hover:text-amber-800"
-              >
-                Vedeți coșul ({cartCount(cart)})
-                <Icon name="arrowRight" className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/magazin"
-                className="inline-flex min-h-11 items-center font-medium text-zinc-700 underline decoration-zinc-400 underline-offset-4 hover:text-zinc-900"
-              >
+            {onDone ? (
+              <button type="button" onClick={onDone} className={quietLink}>
+                {inCart ? 'Înapoi la coș' : 'Continuați cumpărăturile'}
+              </button>
+            ) : (
+              <Link to="/magazin" hash={product.category} className={quietLink}>
                 Continuați cumpărăturile
               </Link>
-            </div>
+            )}
           </div>
-        )}
-      </div>
-
-      <p className="border-t border-zinc-200 pt-4 text-sm text-zinc-600">
-        Aveți o întrebare despre acest produs?{' '}
-        <a
-          // The same question as the header and the bottom bar send here
-          href={whatsappHref(shopWhatsappMessage(product))}
-          target="_blank"
-          rel="noopener"
-          data-placement="product-question"
-          className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-zinc-900 underline decoration-amber-500 decoration-2 underline-offset-4 hover:text-amber-800"
-        >
-          <WhatsAppIcon className="w-4 h-4 shrink-0" />
-          Întrebați-ne pe WhatsApp
-        </a>
-      </p>
+        </div>
+      )}
     </form>
   )
 }
@@ -853,5 +758,5 @@ export const shopFacts: React.ReactNode[] = [
 ]
 
 export function ShopFacts({ className = '' }: { className?: string }) {
-  return <CheckList items={shopFacts} className={className} />
+  return <CheckList items={shopFacts} columns={2} className={className} />
 }

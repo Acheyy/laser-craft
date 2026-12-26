@@ -65,7 +65,7 @@ function DespreNoiPage() {
           },
           {
             name: '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
-            alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii volumetrice, prinsă cu distanțiere din inox',
+            alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii, prinsă cu distanțiere din inox',
           },
         ]}
       >

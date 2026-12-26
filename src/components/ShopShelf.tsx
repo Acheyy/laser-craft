@@ -93,7 +93,7 @@ export function ShelfItem({
         className="mt-3 text-[15px] leading-snug font-semibold text-zinc-900 group-hover:text-amber-800"
       >
         {product.name}
-      </h3>
+      </h3>{' '}
       <p id={priceId} className="mt-auto pt-1.5 font-display text-xl leading-tight font-bold text-zinc-900">
         {formatLei(product.price)}
       </p>

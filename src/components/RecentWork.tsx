@@ -43,7 +43,7 @@ const works: Work[] = [
   },
   {
     image: '/img/products/placuta-adresa-plexiglas-negru-auriu-1',
-    alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii volumetrice',
+    alt: 'Plăcuță de adresă din plexiglas negru cu litere și cifre aurii',
     label: 'Plăcuță de adresă pe 2 straturi',
     to: '/placute-adresa',
   },

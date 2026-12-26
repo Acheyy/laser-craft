@@ -1,19 +1,26 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
 import type * as React from 'react'
-import { OrderBlock } from '~/components/Contact'
+import { flushSync } from 'react-dom'
+import { ContactActions, ContactFacts, CopyEmail, WhatsAppQr } from '~/components/Contact'
 import { Faq } from '~/components/Faq'
-import { Icon, WhatsAppIcon } from '~/components/Icon'
-import { Highlight, PageHero } from '~/components/PageHero'
+import { GiftHero } from '~/components/GiftHero'
 import {
-  IdeaCard,
-  ModelCard,
-  type ModelItem,
-  ShopPriceTable,
-  shopPriceLabel,
-} from '~/components/ProductCards'
-import type { ImageName } from '~/components/ResponsiveImage'
+  NameKeychain,
+  type Occasion,
+  OccasionList,
+  RequestCard,
+  RequestRow,
+  ShopRow,
+} from '~/components/GiftPieces'
+import { GiftRequestForm, REQUEST_ID } from '~/components/GiftRequest'
+import { Icon } from '~/components/Icon'
+import { ShopPriceTable, shopPriceLabel } from '~/components/ProductCards'
+import { ResponsiveImage, type ImageName } from '~/components/ResponsiveImage'
+import { NameDialog, ShopCard, ShopToast } from '~/components/Shop'
 import {
   CheckList,
+  Container,
   Section,
   SectionHeader,
   buttonClass,
@@ -22,14 +29,21 @@ import {
 } from '~/components/ui'
 import {
   DPI,
+  PHONE_DISPLAY,
+  PHONE_HREF,
   SHOW_CHRISTMAS_PROMO,
   URGENT,
   formatLei,
-  whatsappHref,
 } from '~/data/business'
 import images from '~/data/images.gen.json'
 import { getProduct } from '~/data/products'
-import { getShopCategory, getShopProduct, minPriceIn, shopProductsIn } from '~/data/shop'
+import {
+  type ShopProduct,
+  linkedShopProduct,
+  minPriceIn,
+  shopProductsIn,
+} from '~/data/shop'
+import { type GiftKind, giftDraft, giftKinds } from '~/utils/gift-request'
 import {
   BUSINESS_ID,
   SERVICE_AREA,
@@ -41,7 +55,7 @@ import {
 } from '~/utils/seo'
 
 // fromPrice (products.ts) is the cheapest keychain or decor piece in the
-// shop, for the hero chip.
+// shop, for the first screen.
 const product = getProduct('/cadouri-personalizate')
 
 const schemaImages = [
@@ -59,8 +73,12 @@ const largestVariantUrl = (name: ImageName) =>
 // two pieces the price copy names.
 const keychainShop = shopProductsIn('brelocuri')
 const decorShop = shopProductsIn('decor')
-const nameKeychain = getShopProduct('breloc-cu-nume')!
-const icon = getShopProduct('icoana-decorativa')!
+const nameKeychain = linkedShopProduct('breloc-cu-nume')!
+const icon = linkedShopProduct('icoana-decorativa')!
+const heart = linkedShopProduct('breloc-inima-geometrica')!
+const mother = linkedShopProduct('decor-mama-si-copil')!
+const loveCats = linkedShopProduct('decor-love-pisici')!
+const bone = linkedShopProduct('breloc-os-caine')!
 
 export const Route = createFileRoute('/cadouri-personalizate')({
   component: CadouriPersonalizatePage,
@@ -103,147 +121,38 @@ export const Route = createFileRoute('/cadouri-personalizate')({
   }),
 })
 
-type GiftGroup = {
-  title: string
-  intro: React.ReactNode
-  items: ModelItem[]
-  // Model-card request; defaults to the gift message
-  whatsappMessage?: string
-}
+// The two models of the gallery that are made on request
+const engravedKeychain = {
+  image: '/img/products/breloc-gravat-mesaj-personalizat',
+  alt: 'Breloc rotund din plexiglas negru gravat laser cu mesajul „you are INDISPENSABLE” și un personaj cu pancarta „THANK YOU”',
+  title: 'Breloc gravat cu mesaj',
+  description: 'Mesaj și desen gravate laser, cu inel metalic.',
+  meta: 'Plexiglas negru',
+  position: '50% 45%',
+} as const
 
-// Each gift category keeps its own H2 (each is a search topic).
-const keychains: GiftGroup = {
-  title: 'Brelocuri personalizate cu nume sau mesaj',
-  intro:
-    'Le facem din plexiglas colorat pe două straturi, cu literele aplicate pe fundal, sau dintr-o piesă gravată cu textul și desenul dorite.',
-  items: [
-    {
-      image: '/img/products/breloc-nume-plexiglas-doua-straturi',
-      shopSlug: 'breloc-cu-nume',
-      alt: 'Breloc cu numele „Jonut” din plexiglas pe două straturi, cu litere albe aplicate pe fundal roz',
-      title: 'Nume pe două straturi',
-      description: 'Litere aplicate pe un fundal tăiat pe contur.',
-      meta: 'Plexiglas alb + roz',
-    },
-    {
-      image: '/img/products/breloc-gravat-mesaj-personalizat',
-      alt: 'Breloc rotund din plexiglas negru gravat laser cu mesajul „you are INDISPENSABLE” și un personaj cu pancarta „THANK YOU”',
-      title: 'Breloc gravat cu mesaj',
-      description: 'Mesaj și desen gravate laser, cu inel metalic.',
-      meta: 'Plexiglas negru',
-    },
-    {
-      image: '/img/products/ornament-craciun-inima-geometrica-roz',
-      shopSlug: 'breloc-inima-geometrica',
-      alt: 'Breloc inimă geometrică din plexiglas roz tăiat laser, agățat cu o panglică roșie',
-      title: 'Breloc inimă geometrică',
-      description: 'O inimă cu model geometric, decupată laser.',
-      meta: 'Plexiglas roz',
-    },
-  ],
-}
+const angelCat = {
+  image: '/img/products/ornament-pisica-inger-plexiglas-roz',
+  alt: 'Pisicuță-înger din plexiglas roz, așezată pe un nor, cu aureolă, aripi și detalii conturate în negru',
+  title: 'Pisicuță-înger',
+  description: 'Pe un nor, cu aureolă și aripi.',
+  meta: 'Plexiglas roz',
+  position: '50% 55%',
+} as const
 
-const standDecor: GiftGroup = {
-  title: 'Decor personalizat cu suport',
-  intro:
-    'Un cadou care se așază pe masă sau pe raft: mai multe culori, siluete decupate și detalii gravate laser.',
-  items: [
-    {
-      image: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
-      shopSlug: 'decor-mama-si-copil',
-      alt: 'Decor din plexiglas magenta și galben cu suport: arcadă cu trandafiri gravați și siluetele unei mame și ale unui copil',
-      title: 'Mamă și copil, în două culori',
-      description: 'Arcadă cu trandafiri gravați și siluete decupate.',
-      meta: 'Plexiglas magenta + galben',
-    },
-    {
-      image: '/img/products/icoana-isus-plexiglas-negru-cu-suport',
-      shopSlug: 'icoana-decorativa',
-      alt: 'Icoană decorativă cu chipul lui Isus din plexiglas negru decupat laser pe fundal alb, cu suport pentru masă sau raft',
-      title: 'Icoană decorativă',
-      description: 'Chipul lui Isus decupat laser, cu suport.',
-      meta: 'Plexiglas negru + alb',
-    },
-  ],
-}
-
-const petGifts: GiftGroup = {
-  title: 'Cadouri pentru iubitorii de animale',
-  intro: (
-    <>
-      <Link to="/taiere-laser-plexiglas" className={textLink}>
-        Tăierea laser a plexiglasului
-      </Link>{' '}
-      urmează conturul dorit: pisica sau câinele dumneavoastră pot fi motivul
-      cadoului, eventual cu numele lor.
-    </>
-  ),
-  items: [
-    {
-      image: '/img/products/decor-love-pisici-plexiglas-roz',
-      shopSlug: 'decor-love-pisici',
-      alt: 'Decor „LOVE” din plexiglas roz tăiat laser, cu siluete de pisici integrate în litere',
-      title: 'Decor „LOVE” cu pisici',
-      description: 'Siluete de pisici integrate în litere.',
-      meta: 'Plexiglas roz',
-    },
-    {
-      image: '/img/products/ornament-pisica-inger-plexiglas-roz',
-      alt: 'Pisicuță-înger din plexiglas roz, așezată pe un nor, cu aureolă, aripi și detalii conturate în negru',
-      title: 'Pisicuță-înger',
-      description: 'Pe un nor, cu aureolă și aripi.',
-      meta: 'Plexiglas roz',
-    },
-    {
-      image: '/img/products/ornament-os-caine-plexiglas-roz',
-      shopSlug: 'breloc-os-caine',
-      alt: 'Os din plexiglas roz cu orificiu în formă de inimă, agățat cu o panglică roșie',
-      title: 'Os pentru iubitorii de câini',
-      description: 'Cu orificiu în formă de inimă.',
-      meta: 'Plexiglas roz',
-    },
-  ],
-}
-
-// Same titles and alts as in the /globuri-craciun-personalizate gallery
-const christmasGifts: GiftGroup = {
-  title: 'Cadouri de\u00a0Crăciun personalizate',
-  intro:
-    'Globuri din plexiglas sau din lemn, cu numele celui drag ori al orașului.',
-  whatsappMessage: getProduct('/globuri-craciun-personalizate').whatsappMessage,
-  items: [
-    {
-      image: '/img/products/glob-craciun-cu-nume-personalizat',
-      shopSlug: 'glob-craciun-cu-nume',
-      alt: 'Glob de Crăciun din plexiglas roșu personalizat cu numele „Cristina”, cu Moș Crăciun în sanie, reni și fulgi de nea',
-      title: 'Glob personalizat cu nume',
-      description: 'Numele dorit, pe banda centrală.',
-      meta: 'Plexiglas roșu',
-    },
-    {
-      image: '/img/products/glob-craciun-lemn-nume-nicolas',
-      shopSlug: 'glob-craciun-lemn-cu-nume',
-      alt: 'Glob de Crăciun rotund din lemn baițuit, gravat laser cu numele „Nicolas”, un om de zăpadă cu joben și mătură, o căsuță cu horn și fulgi de nea',
-      title: 'Glob din lemn cu nume',
-      description: 'Numele dorit, gravat în lemn.',
-      meta: 'Lemn baițuit',
-    },
-    {
-      image: '/img/products/glob-craciun-lemn-craiova-brad',
-      shopSlug: 'glob-craciun-lemn-craiova',
-      alt: 'Glob de Crăciun din placaj de lemn natur tăiat laser, cu textul „Craiova”, un brad cu model dantelat de fulgi de nea și două stele',
-      title: 'Glob din lemn „Craiova”',
-      description: 'Orașul se poate schimba.',
-      meta: 'Placaj de lemn',
-    },
-  ],
-}
+const globes = [
+  'glob-craciun-cu-nume',
+  'glob-craciun-lemn-cu-nume',
+  'glob-craciun-lemn-craiova',
+].map((slug) => linkedShopProduct(slug)!)
+// Their names in the narrow columns of ChristmasBand
+const globeLabels = ['Glob cu nume', 'Glob din lemn cu nume', 'Glob din lemn „Craiova”']
 
 const personalizationOptions: React.ReactNode[] = [
   'Numele, inițialele sau un mesaj scurt, tăiate din plexiglas sau gravate laser.',
   <>
     Un desen, un simbol sau un logo, prin{' '}
-    <Link to="/gravura-laser-craiova" className={textLink}>
+    <Link to="/gravura-laser-craiova" className={textLinkDark}>
       gravură laser
     </Link>{' '}
     la până la {DPI}.
@@ -252,42 +161,62 @@ const personalizationOptions: React.ReactNode[] = [
   'Forma: breloc, decor cu suport, ornament sau conturul dorit, cu margini lustruite.',
 ]
 
-const christmas = {
-  title: 'Crăciun',
-  description: (
-    <>
-      <Link to="/globuri-craciun-personalizate" className={textLink}>
-        Globuri de Crăciun personalizate
-      </Link>{' '}
-      cu numele celor dragi.
-    </>
-  ),
-}
+// Stretched over its row in OccasionList
+const rowLink = `${textLink} after:absolute after:inset-0`
 
-const otherOccasions: Array<{ title: string; description: React.ReactNode }> = [
+const productLink = (product: ShopProduct, text: string) => (
+  <Link to="/magazin/$slug" params={{ slug: product.slug }} className={rowLink}>
+    {text}
+  </Link>
+)
+
+// Christmas has its own block (ChristmasBand, ChristmasCards).
+const occasionsFor = (onOrnament: () => void): Occasion[] => [
   {
-    title: 'Ziua Mamei',
-    description: 'Decor cu suport, pentru mame sau bunici.',
+    title: 'Ziua Îndrăgostiților și Dragobete',
+    text: productLink(heart, 'Breloc inimă geometrică'),
+    image: heart.image,
+    position: '50% 56%',
+    price: heart.price,
+  },
+  {
+    title: '8 Martie și Ziua Mamei',
+    text: <>{productLink(mother, 'Decor cu suport')}, pentru mame sau bunici</>,
+    image: mother.image,
+    position: '50% 66%',
+    price: mother.price,
   },
   {
     title: 'Zile de naștere',
-    description: 'Un breloc cu numele sărbătoritului.',
+    text: <>{productLink(nameKeychain, 'Breloc cu numele')} sărbătoritului</>,
+    image: nameKeychain.image,
+    position: '50% 53%',
+    price: nameKeychain.price,
   },
   {
     title: 'Botez',
-    description: 'Icoană sau decor cu numele copilului.',
+    text: (
+      <>
+        {productLink(icon, 'Icoană decorativă')} sau, la cerere, un decor cu numele copilului
+      </>
+    ),
+    image: icon.image,
+    position: '50% 60%',
+    price: icon.price,
   },
   {
     title: 'Nași și fini',
-    description: 'Un glob „Dragi nași” sau un decor cu numele finilor.',
+    text: (
+      <>
+        Un glob „Dragi nași” sau un decor cu numele finilor,{' '}
+        <a href={`#${REQUEST_ID}`} onClick={onOrnament} className={rowLink}>
+          la cerere
+        </a>
+      </>
+    ),
+    image: globes[1].image,
   },
 ]
-
-// Christmas goes first while the ornaments are promoted; it spans both
-// columns so the 2-column grid has no empty cell.
-const occasions = SHOW_CHRISTMAS_PROMO
-  ? [christmas, ...otherOccasions]
-  : [...otherOccasions, christmas]
 
 // Only facts published elsewhere on the site
 const businessGifts: React.ReactNode[] = [
@@ -306,14 +235,6 @@ const businessGifts: React.ReactNode[] = [
     pe plexiglas, lemn, sticlă sau piele
   </>,
   'Reduceri pentru cantități mari',
-]
-
-const quoteChecklist = [
-  'Obiectul dorit și textul de pe piesă',
-  'Materialul și culorile (vă ajutăm să le alegeți)',
-  'Mărimea aproximativă și câte bucăți doriți',
-  'Fișierele de design, dacă există (desen sau logo)',
-  'Termenul dorit',
 ]
 
 const faqItems = [
@@ -366,7 +287,8 @@ const faqItems = [
     answer: (
       <p>
         Da. Trimiteți-ne fișierul împreună cu dimensiunile și cantitatea dorite.
-        Dacă nu aveți un fișier, descrieți-ne ideea sau trimiteți-ne o poză.
+        Dacă nu aveți un fișier, descrieți-ne ideea sau{' '}
+        <span className="whitespace-nowrap">trimiteți-ne</span> o poză.
       </p>
     ),
   },
@@ -393,285 +315,376 @@ const faqItems = [
   },
 ]
 
-// `subgrid` lines up the headings and card rows of two groups placed side by
-// side on desktop.
-function GiftGroupBlock({
-  group,
-  subgrid = false,
-  gridClassName = '',
-  children,
-}: {
-  group: GiftGroup
-  subgrid?: boolean
-  gridClassName?: string
-  children?: React.ReactNode
-}) {
-  return (
-    <div className={subgrid ? 'lg:row-span-2 lg:grid lg:grid-rows-subgrid' : ''}>
-      <SectionHeader
-        title={group.title}
-        intro={group.intro}
-        className="mb-5! sm:mb-6! lg:pr-8"
-      />
-      <ul className={`grid grid-cols-2 gap-3 sm:gap-5 ${gridClassName}`}>
-        {group.items.map((item) => (
-          <li key={item.image}>
-            <ModelCard
-              item={item}
-              whatsappMessage={group.whatsappMessage ?? product.whatsappMessage}
-              sizes="(min-width: 1280px) 290px, (min-width: 1024px) 23vw, 50vw"
-            />
-          </li>
-        ))}
-        {children}
-      </ul>
-    </div>
-  )
-}
+const cardSizes = '(min-width: 1280px) 290px, (min-width: 1024px) 23vw, calc(50vw - 22px)'
 
-// Ornament cards plus a tile that fills the 4th slot and leads to the full
-// ornament gallery.
-function ChristmasGiftsBlock() {
-  return (
-    <GiftGroupBlock group={christmasGifts} gridClassName="lg:grid-cols-4">
-      <li>
-        <Link
-          to="/globuri-craciun-personalizate"
-          className="group flex h-full flex-col justify-center rounded-2xl border border-amber-200 bg-amber-50 p-4 text-zinc-900 transition-colors hover:border-amber-300 hover:bg-amber-100 sm:p-6"
-        >
-          <span className="font-semibold leading-snug sm:text-lg">
-            Mai multe globuri de Crăciun
-          </span>
-          <span className="mt-1.5 text-sm leading-relaxed text-zinc-700">
-            Modele din plexiglas și lemn, cu nume, oraș, an sau mesaj.
-          </span>
-          <span className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-amber-800">
-            Vedeți toate modelele
-            <Icon
-              name="arrowRight"
-              className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-            />
-          </span>
-        </Link>
-      </li>
-    </GiftGroupBlock>
-  )
-}
+// Decor on the left and pet gifts on the right share a row of cards from lg;
+// `subgrid` starts the cards on one line under headings of different heights.
+const groupClass = 'lg:row-span-2 lg:grid lg:grid-rows-subgrid'
 
 function CadouriPersonalizatePage() {
+  const [kind, setKind] = useState(() => giftDraft.kind)
+  const [naming, setNaming] = useState<ShopProduct | null>(null)
+  const choose = (id: GiftKind['id']) => setKind(giftKinds.find((item) => item.id === id)!)
+
   return (
     <>
-      <PageHero
-        crumbs={[
-          { label: 'Servicii', to: '/servicii' },
-          { label: 'Cadouri personalizate' },
-        ]}
-        title={
-          <>
-            <Highlight>Cadouri personalizate</Highlight> din plexiglas și lemn,
-            realizate în Craiova
-          </>
+      <GiftHero
+        price={
+          product.fromPrice ? `de la ${formatLei(product.fromPrice)}/buc.` : 'preț la cerere'
         }
         intro={
-          <p>
-            Realizăm cadouri personalizate din plexiglas și lemn în atelierul
-            nostru de tăiere și gravură laser din Craiova: brelocuri cu nume
-            sau mesaj, decoruri cu suport și globuri de Crăciun cu nume.
+          <p className="leading-relaxed text-zinc-300 sm:text-lg">
+            Realizăm cadouri personalizate din plexiglas și lemn în atelierul nostru de tăiere și
+            gravură laser din Craiova: brelocuri cu nume sau mesaj, decoruri cu suport și globuri
+            de Crăciun cu nume.
           </p>
         }
-        chips={[
-          product.fromPrice
-            ? `De la ${formatLei(product.fromPrice)}/buc. · ofertă gratuită`
-            : 'Preț la cerere · ofertă gratuită',
-          'Livrare prin curier în toată România',
-        ]}
-        whatsappMessage={product.orderMessage}
-        media={[
-          {
-            name: '/img/products/breloc-nume-plexiglas-doua-straturi',
-            alt: keychains.items[0].alt,
-          },
-          {
-            name: '/img/products/decor-mama-si-copil-plexiglas-cu-suport',
-            alt: standDecor.items[0].alt,
-          },
-          {
-            name: '/img/products/decor-love-pisici-plexiglas-roz',
-            alt: petGifts.items[0].alt,
-          },
-        ]}
+        actions={<ContactActions message={product.orderMessage} />}
       />
 
-      <Section>
-        {/* Christmas gifts lead while the ornaments are promoted. */}
-        {SHOW_CHRISTMAS_PROMO && (
-          <div className="mb-10 sm:mb-14">
-            <ChristmasGiftsBlock />
-          </div>
-        )}
+      {SHOW_CHRISTMAS_PROMO && (
+        <ChristmasCards onChooseName={(product) => flushSync(() => setNaming(product))} />
+      )}
 
-        {/* Three keychains and two decor pieces share a desktop row: the
-            3:2 split keeps the cards about the same width. On the 2-column
-            grids below lg the idea tile fills the keychains' empty cell. */}
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_auto] lg:gap-x-5 lg:gap-y-0">
-          <GiftGroupBlock group={keychains} subgrid gridClassName="lg:grid-cols-3">
-            <li className="lg:hidden">
-              <IdeaCard
-                title="Alt text sau altă formă?"
-                text="Putem adapta textul, culoarea sau motivul oricărui model."
-                whatsappMessage={product.whatsappMessage}
-                className="h-full"
-              />
-            </li>
-          </GiftGroupBlock>
-          <GiftGroupBlock group={standDecor} subgrid />
-        </div>
-
-        <div className="mt-10 sm:mt-14">
-          <GiftGroupBlock group={petGifts} gridClassName="lg:grid-cols-4">
-            <li>
-              <IdeaCard
-                text="Trimiteți-ne o poză sau o schiță și vă spunem prețul."
-                whatsappMessage={product.whatsappMessage}
-                className="h-full"
-              />
-            </li>
-          </GiftGroupBlock>
-        </div>
-
-        {!SHOW_CHRISTMAS_PROMO && (
-          <div className="mt-10 sm:mt-14">
-            <ChristmasGiftsBlock />
-          </div>
-        )}
+      <Section id="brelocuri" tone="dark" className="overflow-clip max-lg:pt-10">
+        <SectionHeader
+          dark
+          title="Brelocuri personalizate cu nume sau mesaj"
+          intro={
+            <p>
+              Le facem din plexiglas colorat pe două straturi, cu literele aplicate pe fundal, sau{' '}
+              <span className="whitespace-nowrap">dintr-o</span> piesă gravată cu textul și desenul
+              dorite.
+            </p>
+          }
+          className="mb-5! sm:mb-8!"
+        />
+        <NameKeychain />
+        <ul className="mt-8 grid gap-3 sm:mt-12 sm:gap-5 lg:grid-cols-2">
+          <li id="inima">
+            <ShopRow product={heart} position="50% 60%" />
+          </li>
+          <li>
+            <RequestRow piece={engravedKeychain} />
+          </li>
+        </ul>
+        <p className="mt-5 leading-relaxed text-zinc-300 sm:mt-7">
+          Putem adapta textul, culoarea sau motivul oricărui model: scrieți ce doriți la
+          observații, în coș.
+        </p>
       </Section>
 
-      <Section tone="muted">
-        {/* Phones: text, prices, then the buttons. Desktop: text and buttons
-            left, prices right. */}
-        <div className="grid gap-6 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-6">
-          <SectionHeader
-            title="Cât costă un cadou personalizat"
-            intro={
-              <p>
-                <strong className="font-semibold text-zinc-900">
-                  Prețuri fixe pe bucată
-                </strong>{' '}
-                pentru modelele din magazin, cu numele inclus la brelocul cu
-                nume. Pentru alte modele, dimensiuni sau un design propriu vă
-                facem o ofertă gratuită. Pentru cantități mari oferim reduceri.
-              </p>
-            }
-            className="mb-0! lg:col-start-1 lg:row-start-1"
-          />
-          <ShopPriceTable
-            caption="Prețuri brelocuri și decor, pe categorii"
-            rows={[
-              {
-                label: getShopCategory('brelocuri').label,
-                detail: `Brelocul cu nume: ${formatLei(nameKeychain.price)}`,
-                products: keychainShop,
-              },
-              {
-                label: getShopCategory('decor').label,
-                detail: `Icoana decorativă: ${formatLei(icon.price)}`,
-                products: decorShop,
-              },
-            ]}
-            className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center"
-          />
-          {/* The WhatsApp link shows at every width: on phones the sticky
-              bar stays hidden until the cookie choice is made. */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 lg:col-start-1 lg:row-start-2 lg:self-start">
-            <Link
-              to="/magazin"
-              hash="brelocuri"
-              className={buttonClass('dark', 'lg', 'w-full sm:w-auto')}
-            >
-              <Icon name="bag" className="w-5 h-5 shrink-0" />
-              Comandați din magazin
-            </Link>
-            <a
-              href={whatsappHref(product.orderMessage)}
-              target="_blank"
-              rel="noopener"
-              data-placement="price"
-              className={`${textLink} inline-flex min-h-11 items-center justify-center gap-2`}
-            >
-              <WhatsAppIcon className="w-4 h-4 shrink-0 text-amber-700" />
-              Altă idee? Scrieți-ne pe WhatsApp
-            </a>
-          </div>
-        </div>
-
-        {/* subgrid starts both lists on the same line although the second
-            heading wraps to two lines */}
-        <div className="mt-12 grid gap-10 border-t border-paper-line pt-12 sm:mt-14 sm:pt-14 lg:grid-cols-2 lg:grid-rows-[auto_auto] lg:gap-x-16 lg:gap-y-0">
-          <div className="lg:row-span-2 lg:grid lg:grid-rows-subgrid">
-            <SectionHeader title="Ce puteți personaliza" />
-            <CheckList items={personalizationOptions} />
-          </div>
-          <div className="lg:row-span-2 lg:grid lg:grid-rows-subgrid">
-            <SectionHeader title="Idei de ocazii pentru un cadou personalizat" />
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-5">
-              {occasions.map((occasion) => (
-                <li
-                  key={occasion.title}
-                  className={`border-l-2 border-amber-400 pl-3 ${
-                    occasion === christmas ? 'col-span-2' : ''
-                  }`}
-                >
-                  <h3 className="font-semibold text-zinc-900">
-                    {occasion.title}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-                    {occasion.description}
-                  </p>
+      <Section>
+        <div className="grid gap-12 lg:grid-cols-5 lg:grid-rows-[auto_auto] lg:gap-x-6 lg:gap-y-0">
+          <div id="decor" className={`lg:col-span-2 ${groupClass}`}>
+            <SectionHeader
+              title="Decor personalizat cu suport"
+              intro={
+                <p>
+                  Un cadou care se așază pe masă sau pe raft: mai multe culori, siluete decupate și
+                  detalii gravate laser.
+                </p>
+              }
+              className="mb-5! sm:mb-7! lg:pr-6"
+            />
+            <ul className="grid grid-cols-2 gap-x-3 sm:gap-x-5 lg:gap-x-6">
+              {[mother, icon].map((item) => (
+                <li key={item.slug}>
+                  <ShopCard product={item} sizes={cardSizes} />
                 </li>
               ))}
             </ul>
           </div>
+          <div id="animale" className={`lg:col-span-3 ${groupClass}`}>
+            <SectionHeader
+              title="Cadouri pentru iubitorii de animale"
+              intro={
+                <p>
+                  <Link to="/taiere-laser-plexiglas" className={textLink}>
+                    Tăierea laser a plexiglasului
+                  </Link>{' '}
+                  urmează conturul dorit: pisica sau câinele dumneavoastră pot fi motivul cadoului,
+                  eventual cu numele lor.
+                </p>
+              }
+              className="mb-5! sm:mb-7!"
+            />
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:gap-x-6">
+              <li className="max-sm:col-span-2">
+                <ShopCard
+                  product={loveCats}
+                  featured
+                  sizes="(min-width: 1280px) 290px, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 66vw"
+                />
+              </li>
+              <li>
+                <RequestCard piece={angelCat} sizes={cardSizes} />
+              </li>
+              {/* From lg the headings above the row stay in view */}
+              <li id="os" className="lg:scroll-mt-44">
+                <ShopCard product={bone} sizes={cardSizes} />
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {!SHOW_CHRISTMAS_PROMO && <ChristmasBand />}
+      </Section>
+
+      <Section id="firme" tone="muted">
+        <div className="grid items-center gap-8 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
+          <div className="overflow-hidden rounded-2xl bg-slate-900">
+            <ResponsiveImage
+              name={engravedKeychain.image}
+              alt=""
+              sizes="(min-width: 1280px) 520px, (min-width: 640px) 42vw, 94vw"
+              style={{ objectPosition: '50% 48%' }}
+              className="aspect-[4/3] h-auto w-full object-cover"
+            />
+          </div>
+          <div>
+            <SectionHeader
+              title="Cadouri personalizate pentru firme"
+              intro={
+                <p>
+                  Pentru colegi, clienți și parteneri: de la piese unice la producție de serie.
+                </p>
+              }
+              className="mb-5! sm:mb-6!"
+            />
+            <CheckList items={businessGifts} />
+            <a
+              href={`#${REQUEST_ID}`}
+              onClick={() => choose('firma')}
+              className={buttonClass('dark', 'lg', 'mt-6 w-full sm:w-auto')}
+            >
+              Cereți ofertă pentru firmă
+              <Icon name="arrowRight" className="h-5 w-5" />
+            </a>
+          </div>
         </div>
       </Section>
 
       <Section>
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-16">
-          <SectionHeader
-            title="Cadouri personalizate pentru firme"
-            intro={
-              <p>
-                Pentru colegi, clienți și parteneri: de la piese unice la
-                producție de serie.
-              </p>
-            }
-            className="mb-0!"
-          />
-          <CheckList
-            items={businessGifts}
-            className="rounded-2xl border border-paper-line bg-paper p-5 sm:p-6"
-          />
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+          <div>
+            <SectionHeader
+              title="Idei de ocazii pentru un cadou personalizat"
+              className="mb-5! sm:mb-7!"
+            />
+            <OccasionList occasions={occasionsFor(() => choose('ornament'))} />
+          </div>
+          <div>
+            <SectionHeader
+              title="Cât costă un cadou personalizat"
+              className="mb-5! sm:mb-7!"
+            />
+            <Prices />
+          </div>
         </div>
       </Section>
 
-      <OrderBlock
-        title="Cum comandați un cadou personalizat"
-        intro={
-          <p>
-            Modelele cu preț afișat se comandă din{' '}
-            <Link to="/magazin" hash="brelocuri" className={textLinkDark}>
-              magazinul online
-            </Link>
-            . Pentru alt model, un design propriu sau cantități mari,
-            scrieți-ne pe WhatsApp sau pe email cu aceste detalii:
-          </p>
-        }
-        checklist={quoteChecklist}
-        checklistTitle={null}
-        whatsappMessage={product.orderMessage}
-        emailSubject="Cerere ofertă - cadou personalizat"
-      />
+      <section
+        id="comanda"
+        data-placement="order-block"
+        className="relative overflow-hidden bg-slate-900 py-12 sm:py-20 lg:py-24"
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-cutbed" />
+        <Container className="relative">
+          {/* Phones: heading, form, then what can be made and the contact data */}
+          <div className="grid gap-x-16 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr]">
+            <div>
+              <h2 className="text-3xl leading-[1.1] font-bold text-white text-balance sm:text-5xl sm:leading-[1.06]">
+                Cum comandați un cadou personalizat
+              </h2>
+              <p className="mt-4 leading-relaxed text-zinc-300 sm:text-lg">
+                Modelele cu preț le puneți în coș, de pe această pagină sau din{' '}
+                <Link to="/magazin" hash="brelocuri" className={textLinkDark}>
+                  magazinul online
+                </Link>
+                , și ne trimiteți toată comanda într-un singur mesaj pe WhatsApp. Pentru alt model, un design propriu sau cantități mari, descrieți cadoul:
+                mesajul se scrie singur.
+              </p>
+            </div>
+            <div className="mt-6 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+              <GiftRequestForm kind={kind} onKind={setKind} />
+              <WhatsAppQr dark className="mt-8" />
+            </div>
+            <div className="mt-12 lg:mt-9">
+              <h3 className="text-lg font-bold text-white sm:text-xl">Ce puteți personaliza</h3>
+              <CheckList dark items={personalizationOptions} className="mt-4" />
+              <div className="mt-8 border-t border-white/15 pt-6">
+                <p className="text-zinc-300">
+                  Preferați să vorbim?{' '}
+                  <a
+                    href={PHONE_HREF}
+                    className={`inline-flex min-h-11 items-center gap-1.5 ${textLinkDark}`}
+                  >
+                    <Icon name="phone" className="h-4 w-4 shrink-0" />
+                    {PHONE_DISPLAY}
+                  </a>
+                </p>
+                {/* On phones the form has the email and the footer the rest */}
+                <div className="max-lg:hidden">
+                  <div className="mt-3 max-w-md">
+                    <CopyEmail subject="Cerere ofertă - cadou personalizat" />
+                  </div>
+                  <ContactFacts className="mt-5" />
+                </div>
+                <p className="mt-2">
+                  <Link to="/contact" className={`inline-block py-3 text-[15px] ${textLinkDark}`}>
+                    Toate datele de contact
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </div>
+        </Container>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-amber-500/50 to-transparent"
+        />
+      </section>
 
       <Faq items={faqItems} whatsappMessage={product.orderMessage} />
+
+      <NameDialog product={naming} onClose={() => setNaming(null)} />
+      <ShopToast />
     </>
+  )
+}
+
+// By category; the cards above have each piece's own price.
+function Prices() {
+  return (
+    <>
+      <ShopPriceTable
+        caption="Prețuri cadouri personalizate, pe categorii"
+        rows={[
+          {
+            label: 'Brelocuri',
+            detail: `Brelocul cu nume: ${formatLei(nameKeychain.price)}, cu numele inclus`,
+            products: keychainShop,
+          },
+          {
+            label: 'Decor și cadouri',
+            detail: `Icoana decorativă: ${formatLei(icon.price)}`,
+            products: decorShop,
+          },
+          { label: 'Globuri de Crăciun', products: shopProductsIn('craciun') },
+        ]}
+      />
+      <p className="mt-4 leading-relaxed text-zinc-600">
+        <strong className="font-semibold text-zinc-900">Prețuri fixe pe bucată</strong> pentru
+        modelele din{' '}
+        <Link to="/magazin" hash="brelocuri" className={textLink}>
+          magazin
+        </Link>
+        . Pentru alte modele, dimensiuni sau un design propriu vă facem{' '}
+        <a href={`#${REQUEST_ID}`} className={textLink}>
+          o ofertă gratuită
+        </a>
+        . Pentru cantități mari oferim reduceri.
+      </p>
+    </>
+  )
+}
+
+const CHRISTMAS_TITLE = 'Cadouri de\u00a0Crăciun personalizate'
+const CHRISTMAS_INTRO = 'Globuri din plexiglas sau din lemn, cu numele celui drag ori al orașului'
+
+// Out of season: one band that leads to the ornaments' own page
+function ChristmasBand() {
+  return (
+    <div className="relative mt-14 grid overflow-hidden rounded-2xl bg-slate-900 sm:mt-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
+      <div className="p-5 pb-3 sm:p-8 lg:py-10">
+        <h2 className="text-2xl font-bold text-white text-balance sm:text-3xl">
+          {CHRISTMAS_TITLE}
+        </h2>
+        <p className="mt-3 leading-relaxed text-zinc-300">
+          {CHRISTMAS_INTRO}, de la {formatLei(minPriceIn('craciun'))}/buc.
+        </p>
+        <Link
+          to="/globuri-craciun-personalizate"
+          className={`mt-2 inline-flex min-h-11 items-center gap-1.5 ${textLinkDark}`}
+        >
+          Vedeți toate modelele
+          <Icon name="arrowRight" className="h-4 w-4" />
+        </Link>
+      </div>
+      <div className="flex">
+        {globes.map((globe, index) => (
+          <Link
+            key={globe.slug}
+            to="/magazin/$slug"
+            params={{ slug: globe.slug }}
+            aria-labelledby={`${globe.slug}-nume`}
+            className="shop-scene-link group block min-w-0 flex-1 pb-5 text-center"
+          >
+            <div className="shop-scene-photo [--fade:12%]">
+              <ResponsiveImage
+                name={globe.image}
+                alt={globe.alt}
+                sizes="(min-width: 1280px) 230px, (min-width: 1024px) 19vw, 31vw"
+                className="aspect-square h-auto w-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.05] sm:aspect-[4/5]"
+              />
+            </div>
+            <span id={`${globe.slug}-nume`} className="relative block px-1">
+              <span className="block text-xs leading-snug text-zinc-300 sm:text-sm">
+                {globeLabels[index]}
+              </span>{' '}
+              <span className="mt-0.5 block font-display text-lg leading-tight font-bold text-white transition-colors group-hover:text-amber-300">
+                {formatLei(globe.price)}
+              </span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// In season: right after the first screen, ordered on the spot
+function ChristmasCards({
+  onChooseName,
+}: {
+  onChooseName: (product: ShopProduct) => void
+}) {
+  return (
+    <Section>
+      <SectionHeader
+        title={CHRISTMAS_TITLE}
+        intro={<p>{CHRISTMAS_INTRO}.</p>}
+        className="mb-5! sm:mb-7!"
+      />
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 lg:grid-cols-4">
+        {globes.map((globe) => (
+          <li key={globe.slug}>
+            <ShopCard product={globe} sizes={cardSizes} onChooseName={onChooseName} />
+          </li>
+        ))}
+        {/* Fills the 4th slot of both grids */}
+        <li>
+          <Link
+            to="/globuri-craciun-personalizate"
+            className="group flex h-full flex-col justify-center rounded-xl bg-amber-50 p-4 ring-1 ring-inset ring-amber-200 transition-colors hover:bg-amber-100 sm:p-6"
+          >
+            <span className="leading-snug font-semibold sm:text-lg">
+              Mai multe globuri de Crăciun
+            </span>
+            <span className="mt-1.5 text-sm leading-relaxed text-zinc-700">
+              Modele din plexiglas și lemn, cu nume, oraș, an sau mesaj.
+            </span>
+            <span className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-amber-800">
+              Vedeți toate modelele
+              <Icon
+                name="arrowRight"
+                className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+              />
+            </span>
+          </Link>
+        </li>
+      </ul>
+    </Section>
   )
 }

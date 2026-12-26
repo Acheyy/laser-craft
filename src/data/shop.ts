@@ -88,6 +88,15 @@ export type ShopProduct = {
   finish: string
   // In cm, in the order the owner gave them
   size: [number, number]
+  // The photo shows the piece taller than wide, though its longer side comes
+  // first in the price list: turns the drawing to scale (SizeDrawing), not
+  // the published text
+  upright?: boolean
+  // The published size doesn't match the proportions in the photo, and the
+  // owner hasn't confirmed it yet: no drawing to scale for this one
+  sizeUnclear?: boolean
+  // Vertical position of the phone crop, where the centre would cut the piece
+  photoY?: string
   layers?: 2
   // Stands on a table or shelf (the photo shows the stand)
   stand?: boolean
@@ -226,6 +235,7 @@ export const shopProducts: ShopProduct[] = [
     material: 'lemn',
     finish: 'lemn baițuit, fundal pictat',
     size: [10, 11],
+    photoY: '44%',
     layers: 2,
     hangs: true,
     summary: 'Brazi decupați peste un cer pictat, cu sania lui Moș Crăciun în relief.',
@@ -292,6 +302,7 @@ export const shopProducts: ShopProduct[] = [
     material: 'plexiglas',
     finish: 'plexiglas roșu',
     size: [10, 8],
+    upright: true,
     hangs: true,
     summary: 'Două bastoane de Crăciun legate cu fundă.',
     details: [
@@ -340,6 +351,7 @@ export const shopProducts: ShopProduct[] = [
     material: 'plexiglas',
     finish: 'plexiglas alb și roz',
     size: [8, 5],
+    sizeUnclear: true,
     layers: 2,
     personalization: {
       label: 'Numele de pe breloc',
@@ -375,6 +387,7 @@ export const shopProducts: ShopProduct[] = [
     material: 'plexiglas',
     finish: 'plexiglas roz',
     size: [5, 4],
+    sizeUnclear: true,
     summary: 'Un os cu orificiu în formă de inimă.',
     details: ['Breloc din plexiglas roz tăiat laser, în formă de os, cu orificiu în formă de inimă.'],
   },
