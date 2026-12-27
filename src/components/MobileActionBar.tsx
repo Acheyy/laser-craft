@@ -42,8 +42,8 @@ export function MobileActionBar() {
     }
   }, [pathname])
 
-  // Both pages end in their own send button.
-  if (pathname === '/contact' || pathname === '/cos') return null
+  // The cart has a send bar of its own.
+  if (pathname === '/cos') return null
 
   const message = whatsappMessageFor(pathname)
   const count = cartCount(cart)

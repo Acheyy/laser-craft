@@ -33,6 +33,8 @@ OUT_KEYCHAIN = ROOT / "src/data/cut-paths-breloc.gen.json"
 # own, so they don't hold up the text, and their sizes for the layout
 OUT_PRICED = ROOT / "src/assets/cut-pieces.svg"
 OUT_PRICED_SIZES = ROOT / "src/data/cut-pieces.gen.json"
+# One heart, repeated into a series on /despre-noi
+OUT_HEART = ROOT / "src/assets/inima.svg"
 # The line drawings beside the photos in the first screen of /portofoliu: one
 # file per photo, in the photo's own frame
 OUT_DRAWINGS = ROOT / "src/assets/contururi"
@@ -228,13 +230,78 @@ def drawn_heart():
 
 
 # The same, turned upright by the line from its tip to its cleft
+HEART_TIP, HEART_CLEFT = (642, 1726), (974, 1041)
+
+
+def upright_turn(mask, scale=1):
+    h, w = mask.shape
+    tip, cleft = HEART_TIP, HEART_CLEFT
+    angle = math.degrees(math.atan2(cleft[0] - tip[0], tip[1] - cleft[1]))
+    turn = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1) * scale
+    return turn, (w * scale, h * scale)
+
+
 def geometric_heart():
     pink = hanging_heart()
-    h, w = pink.shape
-    tip, cleft = (642, 1726), (974, 1041)
-    angle = math.degrees(math.atan2(cleft[0] - tip[0], tip[1] - cleft[1]))
-    turn = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1)
-    return cv2.warpAffine(pink * 255, turn, (w, h), flags=cv2.INTER_LINEAR) // 128
+    return cv2.warpAffine(pink * 255, *upright_turn(pink), flags=cv2.INTER_LINEAR) // 128
+
+
+# The same piece redrawn, to be shown large (/despre-noi): tracing blurs its
+# straight struts. The joints were measured on the photo, in 0.8 of its pixels
+# from (300, 700); letters are joints, pairs are points on the rim or on another
+# strut.
+JOINTS = {
+    "A": (192, 245), "B": (395, 180), "C": (258, 385), "D": (143, 487), "E": (257, 598),
+    "F": (290, 478), "G": (390, 445), "H": (512, 330), "I": (440, 580), "J": (525, 515),
+    "K": (605, 352), "L": (640, 540), "M": (758, 440), "N": (707, 628), "O": (418, 700),
+    "P": (566, 712), "Q": (537, 280), "R": (290, 762), "T": (308, 46), "U": (668, 246),
+}
+STRUTS = [
+    *("AB AD AC AT TB BQ BH CD CF CG FD FG FE FI ED EI ER EO GH GJ GI HJ HK KJ KQ KM KL UM".split()),
+    *("ML MN NL NP LJ LP JP JI IP IO OR OP".split()),
+    *[("A", p) for p in ((205, 82), (146, 138), (108, 200), (82, 340), (300, 275))],
+    *[("B", p) for p in ((448, 98), (526, 200), (375, 270))],
+    *[("C", p) for p in ((170, 370), (320, 345))],
+    *[("E", p) for p in ((160, 622), (335, 515))],
+    *[("H", p) for p in ((420, 308), (573, 412))],
+    *[("I", p) for p in ((340, 640), (457, 482))],
+    *[("M", p) for p in ((786, 286), (884, 450), (635, 445), (850, 598))],
+    *[("N", p) for p in ((856, 588), (816, 530), (684, 748))],
+    *[("P", p) for p in ((498, 800), (680, 750))],
+    *[("O", p) for p in ((500, 796), (412, 806))],
+    *[("R", p) for p in ((172, 632), (470, 812), (275, 820))],
+    ("D", (92, 470)), ("G", (372, 360)), ("K", (652, 244)), ("L", (553, 605)),
+    ("U", (683, 388)), ("T", (310, 206)), ("J", (450, 402)), ((613, 625), (632, 668)), ((490, 708), (498, 796)),
+]
+
+
+def whole_heart():
+    k = 3  # drawn this much larger than the photo, so the edges come out straight
+    pink = filled(drawn_heart())
+    turn, size = upright_turn(pink, k)
+    at = lambda x, y: tuple(int(round(v)) for v in turn @ np.array([x, y, 1.0]))
+    joint = lambda p: at(*(v / 0.8 + o for v, o in zip(JOINTS[p] if isinstance(p, str) else p, (300, 700))))
+
+    outer = cv2.warpAffine(pink.astype(np.float32), turn, size, flags=cv2.INTER_LINEAR)
+    axis = at(*HEART_TIP)[0]
+    side = min(axis, size[0] - axis)
+    right = outer[:, axis : axis + side]
+    # The left edge is in shadow and under the ribbon: the right one, mirrored
+    outer = cv2.GaussianBlur(np.hstack([right[:, ::-1], right]), (0, 0), 14 * k)
+    solid = np.zeros((size[1], size[0]), np.uint8)
+    solid[:, axis - side : axis + side] = outer > 0.5
+
+    drawn = np.zeros_like(solid)
+    for a, b in STRUTS:
+        cv2.line(drawn, joint(a), joint(b), 1, 20 * k)
+    # The small solid heart hangs straight, as in the photo
+    t = np.linspace(0, 2 * np.pi, 180)
+    x, y = 16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
+    shape = [joint((349 + u * 5.25, 306 - v * 5.25)) for u, v in zip(x, y)]
+    cv2.fillPoly(drawn, [np.int32(shape)], 1)
+    rim = solid - cv2.erode(solid, ellipse(19), iterations=6)
+    whole = cv2.resize(solid & (drawn | rim), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    return cv2.morphologyEx(whole, cv2.MORPH_CLOSE, ellipse(13))
 
 
 def red_globe():
@@ -411,6 +478,13 @@ if __name__ == "__main__":
             f'width="{CANVAS}" height="{piece["height"]}" fill="none" stroke="#f59e0b" '
             f'stroke-width="7" stroke-linejoin="round"><path d="{"".join(piece["paths"])}"/></svg>\n'
         )
+    heart = to_scale(whole_heart(), 6, 5, unit=160, smooth=4.0)
+    gap = 56  # around it, so half-way to the next one
+    OUT_HEART.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-gap} {-gap} {heart["width"] + 2 * gap} {heart["height"] + 2 * gap}" '
+        f'width="{heart["width"] + 2 * gap}" height="{heart["height"] + 2 * gap}"><path fill="#f29d93" fill-rule="evenodd" '
+        f'd="{heart["d"]}"/></svg>\n'
+    )
     for name, piece in priced.items():
         print(f"{name}: {piece['cm']} cm, {len(piece['d'])} bytes")
     for name, piece in {**pieces, "breloc": keychain}.items():

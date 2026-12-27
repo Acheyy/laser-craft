@@ -28,6 +28,7 @@ import {
   MAPS_URL,
   PHONE_E164,
   SOCIAL_LINKS,
+  WHATSAPP_CHAT_HREF,
   formatLei,
   openingHours,
 } from '~/data/business'
@@ -90,12 +91,30 @@ const structuredData = {
         { '@type': 'AdministrativeArea', name: 'Județul Dolj' },
         { '@type': 'Country', name: 'România' },
       ],
-      openingHoursSpecification: openingHours.map((row) => ({
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: row.days,
-        opens: row.opens,
-        closes: row.closes,
-      })),
+      openingHoursSpecification: [
+        ...openingHours.map((row) => ({
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: row.days,
+          opens: row.opens,
+          closes: row.closes,
+        })),
+        // Google's form for a day that is closed
+        {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: 'Sunday',
+          opens: '00:00',
+          closes: '00:00',
+        },
+      ],
+      contactPoint: {
+        '@type': 'ContactPoint',
+        name: 'WhatsApp',
+        contactType: 'customer service',
+        telephone: PHONE_E164,
+        url: WHATSAPP_CHAT_HREF,
+        areaServed: 'RO',
+        availableLanguage: 'ro',
+      },
       priceRange: `de la ${formatLei(SHOP_MIN_PRICE)}`,
       currenciesAccepted: 'RON',
       // The price list on /servicii carries this @id; type, name and url make

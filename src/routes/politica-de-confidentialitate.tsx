@@ -70,8 +70,8 @@ function PrivacyPage() {
             Site-ul nu cere cont, iar coșul magazinului nu ne trimite nimic
             singur. Primim doar datele pe care ni le trimiteți dumneavoastră
             prin telefon, WhatsApp sau email, inclusiv mesajul de comandă
-            pregătit în coș sau în formularele de pe paginile de produse și
-            servicii:
+            pregătit în coș sau în formularele de pe paginile de produse, de
+            servicii și de contact:
           </p>
           <ul className={bullets}>
             <li>numele, numărul de telefon sau adresa de email;</li>
@@ -91,11 +91,13 @@ function PrivacyPage() {
             </li>
             <li>adresa de livrare, dacă alegeți livrarea prin curier.</li>
           </ul>
-          {/* PlaqueOrder.tsx, GiftRequest.tsx: kept in the page's memory only. */}
+          {/* PlaqueOrder.tsx, GiftRequest.tsx, ContactMessage.tsx: kept in the
+              page's memory only. */}
           <p>
             Ce scrieți în formularele pentru plăcuțe de adresă, tăiere
-            laser, gravură și litere volumetrice și în formularul
-            „Descrieți cadoul dorit” nu se păstrează în browser și nu este
+            laser, gravură și litere volumetrice, în formularul
+            „Descrieți cadoul dorit” și în mesajul de pe pagina de contact nu
+            se păstrează în browser și nu este
             trimis către Google Analytics. Numele adăugate în coș se păstrează
             așa cum este descris mai jos, la „Coșul de cumpărături”.
           </p>

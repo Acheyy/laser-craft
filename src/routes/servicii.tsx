@@ -20,6 +20,7 @@ import {
   whatsappHref,
 } from '~/data/business'
 import { type ProductPath, SERVICES_WHATSAPP_MESSAGE, getProduct } from '~/data/products'
+import { materials } from '~/data/materials'
 import { linkedShopProduct } from '~/data/shop'
 import { plaqueAnchor, plaqueSizes } from '~/utils/plaque-order'
 import {
@@ -228,35 +229,6 @@ const services: Array<{
     image: '/img/products/litere-volumetrice-decor-eveniment-2',
     alt: 'Litere volumetrice din plexiglas alb „Nuntă de probă” pe panou crem, cu aranjament floral',
     position: '26% 50%',
-  },
-]
-
-// `mm`: the published maximum, only where there is one. Two lists, not a
-// matrix: an empty cell would say "no" where the workshop has said nothing.
-const materials: Array<{
-  title: string
-  items: Array<{ name: string; swatch: string; mm?: number }>
-}> = [
-  {
-    title: 'Pentru tăiere laser',
-    items: [
-      { name: 'Plexiglas (acril)', swatch: 'plexiglas', mm: MAX_ACRYLIC_MM },
-      { name: 'Placaj și MDF', swatch: 'placaj', mm: MAX_PLYWOOD_MM },
-      { name: 'Lemn masiv', swatch: 'lemn', mm: MAX_WOOD_MM },
-      { name: 'Policarbonat', swatch: 'policarbonat' },
-      { name: 'Piele naturală și sintetică', swatch: 'piele' },
-      { name: 'Textile și fetru', swatch: 'textile' },
-      { name: 'Carton și hârtie', swatch: 'carton' },
-    ],
-  },
-  {
-    title: 'Pentru gravură laser',
-    items: [
-      { name: 'Lemn și bambus', swatch: 'lemn' },
-      { name: 'Sticlă și cristal', swatch: 'sticla' },
-      { name: 'Piele', swatch: 'piele' },
-      { name: 'Acril și plastic', swatch: 'plexiglas' },
-    ],
   },
 ]
 

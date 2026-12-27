@@ -1055,9 +1055,7 @@ html[data-order-form] [data-mobile-bar] {
       }
       .scale-line {
         stroke-dasharray: 1;
-        animation:
-          cut-outline-scroll linear both,
-          scale-line-scroll linear both;
+        animation: scale-line-scroll linear both;
         animation-timeline: --row;
         animation-range: entry 20% entry 100%;
       }
@@ -1087,25 +1085,23 @@ html[data-order-form] [data-mobile-bar] {
     opacity: 0;
   }
 }
-@keyframes cut-outline-scroll {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes scale-fill-scroll {
   from {
     opacity: 0.22;
   }
 }
+/* One list, not two animations: see map-cut */
 @keyframes scale-line-scroll {
-  0%,
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
   60% {
+    stroke-dashoffset: 0;
     opacity: 1;
   }
   to {
+    stroke-dashoffset: 0;
     opacity: 0;
   }
 }
@@ -1532,5 +1528,401 @@ html[data-order-form] [data-mobile-bar] {
 @media (min-width: 1024px) {
   .work-viewer-text {
     padding: 5rem 2.5rem 2rem 1.5rem;
+  }
+}
+
+/* ---- Contact (components/ContactHero.tsx, WorkingHours.tsx, DeliveryMap.tsx) ---- */
+
+/* A plaster wall in daylight. On load the sun crosses it once: the light on
+   the wall and the gloss on the plaque move, and the plaque's shadow shortens. */
+.contact-wall {
+  background:
+    radial-gradient(120% 90% at 16% 0, #f3f4f4, transparent 60%),
+    linear-gradient(#e3e5e7, #cdd2d6);
+}
+.contact-sun {
+  inset: -20% -60%;
+  background: linear-gradient(112deg, transparent 43%, rgb(255 255 255 / 0.5) 47% 53%, transparent 57%);
+}
+.contact-plaque-shadow {
+  border-radius: 6px;
+  background: rgb(30 41 59 / 0.5);
+  filter: blur(8px);
+  transform: translate(9px, 13px);
+}
+.contact-plaque,
+.hours-plate,
+.delivery-map {
+  forced-color-adjust: none;
+}
+.contact-plaque:active svg {
+  transform: translate(2px, 3px);
+}
+.contact-plate,
+.hours-plate {
+  box-shadow: 9px 13px 18px -2px rgb(30 41 59 / 0.42);
+}
+.hours-plate {
+  background: linear-gradient(135deg, #20242f, #10131b 60%, #191d27);
+}
+/* The rows share their columns; where the text leaves no room for the scale,
+   it goes and the day and its hours stay on one line. */
+.hours-plate {
+  container-type: inline-size;
+}
+.hours-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+.hours-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+@container (max-width: 14rem) {
+  .hours-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .hours-track {
+    display: none;
+  }
+}
+/* A tick for every hour of the scale */
+.hours-track {
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.32) 0 1px,
+    transparent 1px calc((100% - 1px) / var(--hours))
+  );
+}
+.hours-slot {
+  border-radius: 2px;
+  background: linear-gradient(90deg, #cf9f4b, #f6dda0 45%, #d3a350);
+  box-shadow: inset 2px 3px 0 rgb(30 12 0 / 0.72);
+}
+.hours-now {
+  margin-left: -1px;
+  background: #fff7dc;
+  box-shadow:
+    0 0 4px 1px #fbbf24,
+    0 0 12px 3px rgb(255 105 0 / 0.8);
+}
+
+.message-bubble {
+  box-shadow: 0 10px 24px -12px rgb(24 24 27 / 0.28);
+}
+
+.map-sheet {
+  filter: drop-shadow(5px 9px 0 #8a5a27) drop-shadow(8px 16px 12px rgb(0 0 0 / 0.55));
+}
+.map-cut {
+  fill: none;
+  stroke: #fbbf24;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+.map-label {
+  font-size: 44px;
+  fill: #2a1003;
+}
+.map-dolj {
+  transform: translate(-3px, -5px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contact-sun {
+    animation: sun-crosses 2.6s cubic-bezier(0.45, 0, 0.2, 1) 0.2s backwards;
+  }
+  .contact-gloss {
+    animation: plaque-gloss 2.6s cubic-bezier(0.45, 0, 0.2, 1) 0.2s backwards;
+  }
+  .contact-plaque-shadow {
+    animation: shadow-swings 2.6s cubic-bezier(0.45, 0, 0.2, 1) 0.2s backwards;
+  }
+  .hours-slot {
+    animation: slot-cut 0.8s linear calc(0.5s + var(--row) * 0.35s) backwards;
+  }
+  .hours-now {
+    animation: fade-in 0.6s ease-out 1.6s backwards;
+  }
+  @supports (animation-timeline: view()) {
+    .delivery-map {
+      view-timeline: --map block;
+      view-timeline-inset: 0px;
+    }
+    .map-cut {
+      stroke-dasharray: 1;
+      animation: map-cut linear both;
+      animation-timeline: --map;
+      animation-range: entry 5% entry 90%;
+    }
+    /* From here on in the south, where Craiova is: once it is on the screen */
+    .map-dolj {
+      animation: map-inlay linear both;
+      animation-timeline: --map;
+      animation-range: entry 75% entry 95%;
+    }
+    .map-way {
+      stroke-dasharray: 1;
+      animation: map-way linear both;
+      animation-timeline: --map;
+      animation-range: entry calc(88% + var(--way) * 1%) entry calc(112% + var(--way) * 1%);
+    }
+    .map-town {
+      animation: fade-in linear both;
+      animation-timeline: --map;
+      animation-range: entry calc(106% + var(--way) * 1%) entry calc(112% + var(--way) * 1%);
+    }
+    /* Later where the contact bar covers the bottom of the screen */
+    @media (max-width: 1023.98px) {
+      .map-dolj {
+        animation-range: entry 95% entry 115%;
+      }
+      .map-way {
+        animation-range: entry calc(108% + var(--way) * 1%) entry calc(140% + var(--way) * 1%);
+      }
+      .map-town {
+        animation-range: entry calc(134% + var(--way) * 1%) entry calc(140% + var(--way) * 1%);
+      }
+    }
+  }
+}
+@keyframes sun-crosses {
+  from {
+    transform: translateX(-38%);
+  }
+}
+@keyframes plaque-gloss {
+  from {
+    transform: translateX(-620px);
+  }
+}
+@keyframes shadow-swings {
+  from {
+    transform: translate(20px, 9px);
+  }
+}
+@keyframes slot-cut {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* One list of keyframes, not two animations: the build writes a duration of 0s
+   for each animation of a list, and on a scroll timeline that is a jump. */
+@keyframes map-cut {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes map-way {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes map-inlay {
+  from {
+    opacity: 0;
+    transform: translate(-14px, -40px);
+  }
+}
+
+/* High contrast keeps gradients but picks its own text colours. */
+@media (forced-colors: active) {
+  .contact-wall {
+    background: none;
+  }
+  .contact-sun {
+    display: none;
+  }
+  .title-block > dl > div {
+    outline: 1px solid;
+  }
+}
+
+/* ---- About (components/CutSheet.tsx, SeriesSheet.tsx) ---- */
+
+.cut-plate {
+  color: #0b1222;
+  forced-color-adjust: none;
+  background: linear-gradient(135deg, #ffa92e, #f97316 90%);
+  box-shadow:
+    inset 0 2px 0 #ffd591,
+    0 24px 40px -20px #000;
+}
+/* On desktop the sheet runs on to the edge of the window. */
+@media (min-width: 1024px) {
+  .cut-plate {
+    isolation: isolate;
+    background: none;
+    box-shadow: none;
+  }
+  .cut-plate::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -50vw 0 0;
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(120deg, #ffa92e, #f97316 55%);
+    box-shadow:
+      inset 0 2px 0 #ffd591,
+      0 30px 50px -24px #000;
+  }
+}
+/* Kept: the line the laser left, with light on its lower edge */
+.sheet-kerf,
+.sheet-kerf-light {
+  fill: none;
+}
+.sheet-kerf {
+  stroke: #4a1504;
+}
+.sheet-kerf-light {
+  stroke: #ffd08a;
+  transform: translate(1.4px, 1.8px);
+}
+/* Lifted, from the back: the cut edge of the sheet, the hole, the shadow the
+   piece casts, its thickness, its face */
+.sheet-edge {
+  fill: #8a2f08;
+  transform: translate(-2px, -3px);
+}
+.sheet-hole {
+  fill: #0b1222;
+}
+.sheet-cast {
+  fill: rgb(42 13 2 / 0.34);
+  transform: translate(9px, 11px);
+}
+.sheet-piece {
+  transform: translate(-16px, -24px);
+}
+.sheet-side {
+  fill: #b4530a;
+  transform: translate(2.5px, 3.5px);
+}
+.sheet-top {
+  fill: #ffd257;
+}
+
+.series-sheet {
+  position: relative;
+  overflow: clip;
+  aspect-ratio: 7504 / 4560;
+  background: #0b1222;
+  forced-color-adjust: none;
+}
+.series-tiles {
+  position: absolute;
+  inset: 0;
+  background-size: calc(100% / 7) auto;
+}
+/* Five times a tile */
+.series-one {
+  position: absolute;
+  inset: 0 calc(100% / 7);
+  background: #0b1222 center / 100% 100% no-repeat;
+  transform: scale(0.2);
+  /* At rest the tile below it is the same piece as its neighbours */
+  opacity: 0;
+}
+
+/* The title block of a technical drawing: the gaps are its lines */
+.title-block {
+  padding: 5px;
+  border: 2px solid var(--color-slate-900);
+}
+.title-block > dl {
+  gap: 2px;
+  padding: 2px;
+  background: var(--color-slate-900);
+}
+.title-block > dl > div {
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-piece {
+    animation: sheet-up 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) calc(0.45s + var(--step) * 0.25s) backwards;
+  }
+  .sheet-top {
+    animation: sheet-lit 0.8s ease-out calc(0.45s + var(--step) * 0.25s) backwards;
+  }
+  .sheet-cast {
+    animation: sheet-cast 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) calc(0.45s + var(--step) * 0.25s) backwards;
+  }
+  @supports (animation-timeline: view()) {
+    .series-sheet {
+      view-timeline: --series block;
+      view-timeline-inset: 0px;
+    }
+    .series-tiles,
+    .series-one {
+      animation: series-out linear both;
+      animation-timeline: --series;
+      animation-range: entry 85% cover 50%;
+    }
+    .series-one {
+      animation-name: series-one-out;
+    }
+    .statement-beam {
+      transform-origin: left;
+      animation: grow-x linear both;
+      animation-timeline: view(block);
+      animation-range: entry 50% cover 40%;
+    }
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: none;
+  }
+}
+@keyframes sheet-lit {
+  from {
+    fill: #fb8f22;
+  }
+}
+@keyframes sheet-cast {
+  from {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes series-out {
+  from {
+    transform: scale(5);
+  }
+  55% {
+    transform: scale(2);
+  }
+}
+@keyframes series-one-out {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  55% {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
   }
 }

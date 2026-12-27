@@ -99,35 +99,39 @@ export function CopyEmail({
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl border p-1.5 pl-3 ${
+      className={`flex flex-wrap items-center gap-2 rounded-xl border p-1.5 pl-3 ${
         dark ? 'border-white/15 bg-white/5' : 'border-zinc-200 bg-white'
       }`}
     >
-      <Icon
-        name="mail"
-        className={`w-5 h-5 shrink-0 ${dark ? 'text-amber-400' : 'text-amber-600'}`}
-      />
-      {/* Wraps at "@" on narrow rows instead of being cut off. */}
       <a
         href={emailHref(subject, body)}
-        className={`min-w-0 flex-1 py-1 text-sm font-medium [overflow-wrap:anywhere] sm:text-base ${
+        className={`flex min-h-11 min-w-0 flex-[1_1_11rem] items-center gap-2 text-sm font-medium sm:text-base ${
           dark ? 'text-white hover:text-amber-300' : 'text-zinc-900 hover:text-amber-700'
         }`}
       >
-        {emailUser}
-        <wbr />@{emailDomain}
+        <Icon
+          name="mail"
+          className={`w-5 h-5 shrink-0 max-[379px]:hidden ${dark ? 'text-amber-400' : 'text-amber-600'}`}
+        />
+        {/* Wraps at "@" where it doesn't fit (enlarged text) instead of being
+            cut off. */}
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {emailUser}
+          <wbr />@{emailDomain}
+        </span>
       </a>
       <button
         type="button"
         onClick={copy}
-        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
+        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm sm:px-3 font-semibold transition-colors ${
           dark
             ? 'bg-white/10 text-white hover:bg-white/15'
             : 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200'
         }`}
       >
-        <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" />
+        <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4 max-[379px]:hidden" />
         <span aria-live="polite">{copied ? 'Copiat' : 'Copiați'}</span>
+        {!copied && <span className="sr-only"> adresa de email</span>}
       </button>
     </div>
   )
@@ -183,9 +187,12 @@ export function ContactFacts({
 // code itself, so it doesn't outshine the WhatsApp button.
 export function WhatsAppQr({
   dark = false,
+  plate = false,
   className = '',
 }: {
   dark?: boolean
+  // A plate on the wall of /contact: from xl the text is under the code
+  plate?: boolean
   className?: string
 }) {
   const code = (
@@ -199,6 +206,18 @@ export function WhatsAppQr({
       className="shrink-0"
     />
   )
+  if (plate) {
+    return (
+      <div
+        className={`contact-plate hidden shrink-0 items-center rounded-md bg-white p-3 lg:flex xl:w-[11.5rem] xl:flex-col xl:pb-4 ${className}`}
+      >
+        {code}
+        <p className="text-sm leading-snug text-zinc-700 max-xl:max-w-56 max-xl:pl-3 xl:mt-1 xl:text-center">
+          Sunteți pe calculator? Scanați codul cu telefonul și ne scrieți direct pe WhatsApp.
+        </p>
+      </div>
+    )
+  }
   return (
     <div
       className={`hidden items-center rounded-2xl pr-5 lg:flex ${
